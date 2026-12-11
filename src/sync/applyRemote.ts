@@ -96,6 +96,7 @@ function syncedTables() {
     db.installments,
     db.userPreferences,
     db.rules,
+    db.activityLog,
     db.receiptPhotos,
   ];
 }
@@ -126,6 +127,8 @@ function tableFor(type: SyncEntityType): GenericTable | null {
       return db.userPreferences as unknown as GenericTable;
     case 'rule':
       return db.rules as unknown as GenericTable;
+    case 'activity':
+      return db.activityLog as unknown as GenericTable;
     case 'receipt':
       return db.receiptPhotos as unknown as GenericTable;
     default: {

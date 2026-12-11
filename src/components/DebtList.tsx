@@ -4,6 +4,7 @@ import type { DebtEntry } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { parseAmountInput } from '../utils/amountParser';
 import ConfirmDialog from './ui/ConfirmDialog';
+import HistoryButton from './ui/HistoryButton';
 
 interface DebtListProps {
   debts: DebtEntry[];
@@ -12,6 +13,7 @@ interface DebtListProps {
   onOpen: (debt: DebtEntry) => void;
   onDelete: (id: string) => void;
   onRecordPayment: (id: string, amount: number, notes?: string) => void;
+  onOpenHistory: () => void;
   onBack: () => void;
 }
 
@@ -219,6 +221,7 @@ export default function DebtList({
   onOpen,
   onDelete,
   onRecordPayment,
+  onOpenHistory,
   onBack,
 }: DebtListProps) {
   const [filter, setFilter] = useState<FilterValue>('all');
@@ -244,6 +247,7 @@ export default function DebtList({
         <h1 className="text-xl font-bold text-text-primary flex-1" data-heading>
           Debts
         </h1>
+        <HistoryButton onClick={onOpenHistory} />
         <button
           type="button"
           onClick={onAdd}

@@ -1,11 +1,13 @@
 import { ArrowLeft, Plus, Users } from 'lucide-react';
 import type { Employee } from '../types';
+import HistoryButton from './ui/HistoryButton';
 
 interface PayrollListProps {
   employees: Employee[];
   currentMonthPendingAdvances: (employeeId: string) => number;
   onAdd: () => void;
   onSelect: (employee: Employee) => void;
+  onOpenHistory: () => void;
   onBack: () => void;
   formatAmount: (amount: number, currency: string) => string;
 }
@@ -16,7 +18,7 @@ function ordinalSuffix(n: number): string {
   return s[(v - 20) % 10] ?? s[v] ?? s[0]!;
 }
 
-export default function PayrollList({ employees, currentMonthPendingAdvances, onAdd, onSelect, onBack, formatAmount }: PayrollListProps) {
+export default function PayrollList({ employees, currentMonthPendingAdvances, onAdd, onSelect, onOpenHistory, onBack, formatAmount }: PayrollListProps) {
   return (
     <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
       <div className="flex items-center gap-3 mb-4">
@@ -27,6 +29,7 @@ export default function PayrollList({ employees, currentMonthPendingAdvances, on
           <h2 className="text-xl font-bold text-text-primary tracking-tight">Payroll</h2>
           <p className="text-xs text-text-secondary">Manage employee payments</p>
         </div>
+        <HistoryButton onClick={onOpenHistory} />
         <button
           onClick={onAdd}
           className="-mr-1 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-primary text-white hover:bg-primary-dark transition-colors"

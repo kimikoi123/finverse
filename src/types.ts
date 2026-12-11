@@ -13,7 +13,8 @@ export type SyncEntityType =
   | 'receipt'
   | 'employee'
   | 'advance'
-  | 'rule';
+  | 'rule'
+  | 'activity';
 
 export interface CurrencyConfig {
   symbol: string;
@@ -319,6 +320,69 @@ export interface Rule {
   priority: number;
   enabled: boolean;
   createdAt: string;
+  updatedAt?: number;
+  deletedAt?: number;
+}
+
+// Activity log for the Plan section. Every user action on a budget, goal,
+// debt, installment, employee, planned payment or trip appends one entry, so
+// the history of each item can be traced. Entries are append-only (never
+// edited) and carry raw values rather than formatted strings, so amounts are
+// formatted — and hidden in privacy mode — when the log is rendered.
+export type ActivityFeature =
+  | 'budget'
+  | 'goal'
+  | 'debt'
+  | 'installment'
+  | 'payroll'
+  | 'plannedPayment'
+  | 'trip';
+
+export type ActivityAction =
+  | 'created'
+  | 'updated'
+  | 'deleted'
+  | 'restored'
+  | 'purged'
+  | 'increased'
+  | 'decreased'
+  | 'paid'
+  | 'paymentEdited'
+  | 'paymentRemoved'
+  | 'advanceGiven'
+  | 'advanceRemoved'
+  | 'settled'
+  | 'memberAdded'
+  | 'memberRemoved'
+  | 'expenseAdded'
+  | 'expenseEdited'
+  | 'expenseRemoved';
+
+export type ActivityValueKind = 'money' | 'number' | 'text' | 'date' | 'boolean';
+
+// JSON-safe (no undefined) so the value survives the sync round-trip.
+// `null` means "not set".
+export type ActivityValue = string | number | boolean | null;
+
+export interface ActivityFieldChange {
+  label: string;
+  kind: ActivityValueKind;
+  from: ActivityValue;
+  to: ActivityValue;
+}
+
+export interface ActivityEntry {
+  id: string;
+  feature: ActivityFeature;
+  action: ActivityAction;
+  entityId: string;        // the budget / goal / debt / … the action touched
+  entityName: string;      // its name at the time, so renamed/deleted items still read well
+  amount?: number;         // money moved by this action (always >= 0)
+  currency?: string;       // currency for `amount` and money-kind changes
+  changes?: ActivityFieldChange[];
+  detail?: string;         // non-monetary context, e.g. "Month 4 of 12"
+  notes?: string;          // note the user typed with the action
+  createdAt: string;       // ISO datetime of the action
   updatedAt?: number;
   deletedAt?: number;
 }

@@ -57,7 +57,49 @@ import { useInstallments } from './hooks/useInstallments';
 import { usePayroll } from './hooks/usePayroll';
 import { start as startSyncEngine, stop as stopSyncEngine, whenInitialSyncSettled } from './sync/syncEngine';
 import { commitmentTransactionId } from './utils/commitmentBudgets';
-import type { Trip, Account, Budget, Goal, DebtEntry, Installment, Employee, Rule, ThemePreference, Transaction } from './types';
+import { useActivityLog } from './hooks/useActivityLog';
+import ActivityLog from './components/ActivityLog';
+import AdjustAmountSheet from './components/AdjustAmountSheet';
+import { formatCurrency } from './utils/currencies';
+import { todayISO, parseISODateLocal } from './utils/dates';
+import {
+  budgetFields,
+  goalFields,
+  DEBT_FIELDS,
+  installmentFields,
+  EMPLOYEE_FIELDS,
+  plannedPaymentFields,
+  plannedPaymentView,
+  transactionName,
+  expenseFields,
+  createdEntry,
+  updatedEntry,
+  deletedEntry,
+  diffFields,
+  isPlannedTransaction,
+  type AdjustDirection,
+} from './utils/activityLog';
+import type { Trip, Account, Budget, Goal, DebtEntry, DebtPayment, Installment, Employee, Rule, ThemePreference, Transaction, Expense, ActivityFeature, ActivityFieldChange } from './types';
+
+// Which history screen is open, and what it is scoped to.
+interface ActivityViewState {
+  title: string;
+  feature?: ActivityFeature;
+  entityId?: string;
+}
+
+// The Add / Reduce sheet: which item, and which button opened it.
+type AdjustTarget =
+  | { kind: 'budget'; id: string; direction: AdjustDirection }
+  | { kind: 'goal'; id: string; direction: AdjustDirection };
+
+function shortDate(iso: string): string {
+  return parseISODateLocal(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function monthLabel(iso: string): string {
+  return parseISODateLocal(iso.length === 7 ? `${iso}-01` : iso).toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
 
 function App() {
   const {
@@ -91,6 +133,7 @@ function App() {
   const { preferences, loading: prefsLoading, updatePreferences } = useUserPreferences();
   const { accounts, netWorth, addAccount, editAccount, removeAccount, reorderAccounts } = useAccounts();
   const { budgets: budgetsWithSpending, addBudget, editBudget, removeBudget, runAutoConfirmOnce } = useBudgets(transactions);
+  const { activityLog, logActivity } = useActivityLog();
 
   // Auto-post due fixed bills once per launch, after the first sync pull so
   // a device that was offline sees bills another device already posted.
@@ -100,9 +143,23 @@ function App() {
     hasRunAutoConfirm.current = true;
     void (async () => {
       await whenInitialSyncSettled();
-      await runAutoConfirmOnce(addTransactionIfAbsent);
+      const posted = await runAutoConfirmOnce(addTransactionIfAbsent);
+      for (const bill of posted) {
+        // Id derived from the bill's transaction: if two offline devices both
+        // post the same month, their log entries collapse into one on sync.
+        void logActivity({
+          id: `activity-${bill.transactionId}`,
+          feature: 'budget',
+          action: 'paid',
+          entityId: bill.budgetId,
+          entityName: bill.transaction.description,
+          amount: bill.transaction.amount,
+          currency: bill.transaction.currency,
+          detail: `Auto-posted for ${monthLabel(bill.newLastConfirmedMonth)}`,
+        });
+      }
     })();
-  }, [runAutoConfirmOnce, addTransactionIfAbsent]);
+  }, [runAutoConfirmOnce, addTransactionIfAbsent, logActivity]);
   const { goals, addGoal, editGoal, removeGoal } = useGoals();
   const {
     debts, addDebt, editDebt, removeDebt,
@@ -110,10 +167,15 @@ function App() {
   } = useDebts();
   const { installments, addInstallment, editInstallment, removeInstallment } = useInstallments();
   const {
-    employees, addEmployee, editEmployee, removeEmployee,
+    employees, advances, addEmployee, editEmployee, removeEmployee,
     addAdvance, removeAdvance, settlePayday,
     currentMonthPendingAdvances, advancesForEmployee,
   } = usePayroll();
+
+  const accountNameById = useCallback(
+    (id: string) => accounts.find((a) => a.id === id)?.name,
+    [accounts],
+  );
 
   // Start the cloud sync engine once on mount. The engine is idempotent
   // (internal `started` flag), and we still return a cleanup so strict-mode
@@ -161,6 +223,8 @@ function App() {
   const [editingRule, setEditingRule] = useState<Rule | null>(null);
   const { rules, addRule, editRule, removeRule } = useRules();
   const [pendingSharedTrip, setPendingSharedTrip] = useState<Trip | null>(null);
+  const [activityView, setActivityView] = useState<ActivityViewState | null>(null);
+  const [adjustTarget, setAdjustTarget] = useState<AdjustTarget | null>(null);
 
   useEffect(() => {
     if (loading) return;
@@ -172,11 +236,18 @@ function App() {
 
   const handleAcceptSharedTrip = useCallback(() => {
     if (!pendingSharedTrip) return;
-    importSharedTrip(pendingSharedTrip);
+    const trip = importSharedTrip(pendingSharedTrip);
+    void logActivity({
+      feature: 'trip',
+      action: 'created',
+      entityId: trip.id,
+      entityName: trip.name,
+      detail: `Imported from a share link · ${trip.members.length} member${trip.members.length !== 1 ? 's' : ''}, ${trip.expenses.length} expense${trip.expenses.length !== 1 ? 's' : ''}`,
+    });
     setPendingSharedTrip(null);
     setActiveTab('plan');
     window.history.replaceState(null, '', window.location.pathname);
-  }, [pendingSharedTrip, importSharedTrip]);
+  }, [pendingSharedTrip, importSharedTrip, logActivity]);
 
   const handleDismissSharedTrip = useCallback(() => {
     setPendingSharedTrip(null);
@@ -205,18 +276,30 @@ function App() {
   }, []);
 
   const handleSaveTransaction = useCallback(async (txn: Omit<Transaction, 'id' | 'createdAt'>) => {
+    const today = todayISO();
+    const fields = plannedPaymentFields(accountNameById);
     if (editingTransaction) {
       await editTransaction(editingTransaction.id, txn);
+      // Logged under Planned payments when it was, or now is, recurring or future-dated.
+      if (isPlannedTransaction(editingTransaction, today) || isPlannedTransaction(txn, today)) {
+        void logActivity(updatedEntry(
+          'plannedPayment', editingTransaction.id, transactionName(txn),
+          plannedPaymentView(editingTransaction), plannedPaymentView(txn), fields, txn.currency,
+        ));
+      }
       setEditingTransaction(null);
       setShowTransactionForm(null);
       showToast('Transaction updated');
     } else {
-      await addTransaction(txn);
+      const created = await addTransaction(txn);
+      if (isPlannedTransaction(txn, today)) {
+        void logActivity(createdEntry('plannedPayment', created.id, transactionName(txn), plannedPaymentView(txn), fields, txn.currency));
+      }
       setShowTransactionForm(null);
       showToast(txn.type === 'expense' ? 'Expense added' : 'Income added');
     }
     setQuickAddData(null);
-  }, [addTransaction, editTransaction, editingTransaction, showToast]);
+  }, [addTransaction, editTransaction, editingTransaction, showToast, accountNameById, logActivity]);
 
   const handleQuickAdd = useCallback((parsed: ParsedTransaction) => {
     setQuickAddData(parsed);
@@ -248,8 +331,12 @@ function App() {
   }, []);
 
   const handleDeleteTransaction = useCallback(async (id: string) => {
+    const txn = transactions.find((t) => t.id === id);
     await removeTransaction(id);
-  }, [removeTransaction]);
+    if (txn && isPlannedTransaction(txn, todayISO())) {
+      void logActivity({ ...deletedEntry('plannedPayment', id, transactionName(txn)), amount: txn.amount, currency: txn.currency });
+    }
+  }, [removeTransaction, transactions, logActivity]);
 
   const handleSaveAccount = useCallback(async (data: Omit<Account, 'id' | 'createdAt' | 'sortOrder'>) => {
     if (editingAccount) {
@@ -330,32 +417,97 @@ function App() {
   }, [selectedAccountId, editAccount, showToast]);
 
   const handleSaveBudget = useCallback(async (data: Omit<Budget, 'id' | 'createdAt'>) => {
+    const fields = budgetFields(accountNameById);
     if (editingBudget) {
       await editBudget(editingBudget.id, data);
+      void logActivity(updatedEntry('budget', editingBudget.id, data.name, editingBudget, data, fields, data.currency));
       showToast('Budget updated');
     } else {
-      await addBudget(data);
+      const created = await addBudget(data);
+      void logActivity(createdEntry('budget', created.id, data.name, data, fields, data.currency));
       showToast('Budget created');
     }
     setShowCreateBudget(null);
     setEditingBudget(null);
-  }, [editingBudget, editBudget, addBudget, showToast]);
+  }, [editingBudget, editBudget, addBudget, showToast, accountNameById, logActivity]);
 
   const handleDeleteBudget = useCallback((id: string) => {
-    showToast('Budget deleted', () => { void removeBudget(id); });
-  }, [removeBudget, showToast]);
+    const budget = budgetsWithSpending.find((b) => b.id === id);
+    showToast('Budget deleted', () => {
+      void removeBudget(id);
+      if (budget) void logActivity(deletedEntry('budget', id, budget.name));
+    });
+  }, [removeBudget, showToast, budgetsWithSpending, logActivity]);
+
+  // Add / Reduce: moves a budget's monthly limit (or a fixed bill's amount)
+  // up or down and records the change with an optional note.
+  const handleAdjustBudget = useCallback(async (
+    budget: Budget, direction: AdjustDirection, amount: number, next: number, notes?: string,
+  ) => {
+    await editBudget(budget.id, { monthlyLimit: next });
+    void logActivity({
+      feature: 'budget',
+      action: direction === 'increase' ? 'increased' : 'decreased',
+      entityId: budget.id,
+      entityName: budget.name,
+      amount,
+      currency: budget.currency,
+      changes: [{ label: budget.isCommitment ? 'Bill amount' : 'Monthly limit', kind: 'money', from: budget.monthlyLimit, to: next }],
+      notes,
+    });
+    setAdjustTarget(null);
+    showToast(`${budget.name} ${direction === 'increase' ? 'increased' : 'reduced'} to ${formatCurrency(next, budget.currency)}`);
+  }, [editBudget, logActivity, showToast]);
 
   // Goal handlers
   const handleSaveGoal = useCallback(async (data: Omit<Goal, 'id' | 'createdAt'>) => {
-    if (editingGoal) { await editGoal(editingGoal.id, data); showToast('Goal updated'); }
-    else { await addGoal(data); showToast('Goal created'); }
+    const fields = goalFields(accountNameById);
+    if (editingGoal) {
+      await editGoal(editingGoal.id, data);
+      void logActivity(updatedEntry('goal', editingGoal.id, data.name, editingGoal, data, fields, data.currency));
+      showToast('Goal updated');
+    } else {
+      const created = await addGoal(data);
+      void logActivity(createdEntry('goal', created.id, data.name, data, fields, data.currency));
+      showToast('Goal created');
+    }
     setShowGoalForm(false); setEditingGoal(null);
-  }, [editingGoal, editGoal, addGoal, showToast]);
+  }, [editingGoal, editGoal, addGoal, showToast, accountNameById, logActivity]);
+
+  const handleDeleteGoal = useCallback((id: string) => {
+    const goal = goals.find((g) => g.id === id);
+    showToast('Goal deleted', () => {
+      void removeGoal(id);
+      if (goal) void logActivity(deletedEntry('goal', id, goal.name));
+    });
+  }, [goals, removeGoal, showToast, logActivity]);
+
+  // Add money / Withdraw on a goal's saved amount.
+  const handleAdjustGoal = useCallback(async (
+    goal: Goal, direction: AdjustDirection, amount: number, next: number, notes?: string,
+  ) => {
+    await editGoal(goal.id, { savedAmount: next });
+    const progress = goal.targetAmount > 0 ? Math.round((next / goal.targetAmount) * 100) : 0;
+    void logActivity({
+      feature: 'goal',
+      action: direction === 'increase' ? 'increased' : 'decreased',
+      entityId: goal.id,
+      entityName: goal.name,
+      amount,
+      currency: goal.currency,
+      changes: [{ label: 'Saved', kind: 'money', from: goal.savedAmount, to: next }],
+      detail: next >= goal.targetAmount && goal.targetAmount > 0 ? 'Goal reached' : `${progress}% of target`,
+      notes,
+    });
+    setAdjustTarget(null);
+    showToast(direction === 'increase' ? `Added to ${goal.name}` : `Withdrew from ${goal.name}`);
+  }, [editGoal, logActivity, showToast]);
 
   // Debt handlers
   const handleSaveDebt = useCallback(async (data: Omit<DebtEntry, 'id' | 'createdAt'>) => {
     if (editingDebt) {
       await editDebt(editingDebt.id, data);
+      void logActivity(updatedEntry('debt', editingDebt.id, data.personName, editingDebt, data, DEBT_FIELDS, data.currency));
       showToast('Debt updated');
     } else {
       // Create with zero paid; any "amount paid so far" becomes a seed payment
@@ -363,29 +515,136 @@ function App() {
       const initialPaid = data.paidAmount;
       const debt = await addDebt({ ...data, paidAmount: 0 });
       if (initialPaid > 0) await addPayment(debt.id, initialPaid, 'Initial balance');
+      void logActivity(createdEntry('debt', debt.id, data.personName, data, DEBT_FIELDS, data.currency));
       showToast('Debt added');
     }
     setShowDebtForm(false); setEditingDebt(null);
-  }, [editingDebt, editDebt, addDebt, addPayment, showToast]);
+  }, [editingDebt, editDebt, addDebt, addPayment, showToast, logActivity]);
+
+  const handleDeleteDebt = useCallback((id: string) => {
+    const debt = debts.find((d) => d.id === id);
+    showToast('Debt deleted', () => {
+      void removeDebt(id);
+      if (debt) void logActivity(deletedEntry('debt', id, debt.personName));
+    });
+  }, [debts, removeDebt, showToast, logActivity]);
+
+  // Debt payments: record, edit and remove all log the remaining balance
+  // before and after, so the history reads as a running statement.
+  const handleAddDebtPayment = useCallback(async (debtId: string, amount: number, notes?: string): Promise<DebtPayment> => {
+    const debt = debts.find((d) => d.id === debtId);
+    const payment = await addPayment(debtId, amount, notes);
+    if (debt) {
+      const before = debt.amount - debt.paidAmount;
+      const after = Math.max(0, before - amount);
+      void logActivity({
+        feature: 'debt',
+        action: 'paid',
+        entityId: debtId,
+        entityName: debt.personName,
+        amount,
+        currency: debt.currency,
+        changes: [{ label: 'Remaining', kind: 'money', from: before, to: after }],
+        ...(after === 0 ? { detail: 'Debt fully paid' } : {}),
+        notes: payment.notes,
+      });
+    }
+    return payment;
+  }, [debts, addPayment, logActivity]);
 
   const handleRecordPayment = useCallback(async (id: string, amount: number, notes?: string) => {
-    await addPayment(id, amount, notes);
+    await handleAddDebtPayment(id, amount, notes);
     showToast('Payment recorded');
-  }, [addPayment, showToast]);
+  }, [handleAddDebtPayment, showToast]);
+
+  const handleEditDebtPayment = useCallback(async (
+    debt: DebtEntry, id: string, updates: { amount?: number; notes?: string },
+  ) => {
+    const existing = paymentsFor(debt.id).find((p) => p.id === id);
+    await editPayment(id, updates);
+    if (!existing) return;
+    const changes: ActivityFieldChange[] = [];
+    if (updates.amount !== undefined && updates.amount !== existing.amount) {
+      const remainingBefore = debt.amount - debt.paidAmount;
+      changes.push({ label: 'Amount', kind: 'money', from: existing.amount, to: updates.amount });
+      changes.push({ label: 'Remaining', kind: 'money', from: remainingBefore, to: remainingBefore + existing.amount - updates.amount });
+    }
+    if ('notes' in updates && (updates.notes ?? null) !== (existing.notes ?? null)) {
+      changes.push({ label: 'Note', kind: 'text', from: existing.notes ?? null, to: updates.notes ?? null });
+    }
+    if (changes.length === 0) return;
+    void logActivity({
+      feature: 'debt',
+      action: 'paymentEdited',
+      entityId: debt.id,
+      entityName: debt.personName,
+      currency: debt.currency,
+      changes,
+      detail: `Payment from ${shortDate(existing.date)}`,
+    });
+  }, [paymentsFor, editPayment, logActivity]);
+
+  const handleRemoveDebtPayment = useCallback(async (debt: DebtEntry, id: string) => {
+    const existing = paymentsFor(debt.id).find((p) => p.id === id);
+    await removePayment(id);
+    if (!existing) return;
+    const remainingBefore = debt.amount - debt.paidAmount;
+    void logActivity({
+      feature: 'debt',
+      action: 'paymentRemoved',
+      entityId: debt.id,
+      entityName: debt.personName,
+      amount: existing.amount,
+      currency: debt.currency,
+      changes: [{ label: 'Remaining', kind: 'money', from: remainingBefore, to: remainingBefore + existing.amount }],
+      detail: `Payment from ${shortDate(existing.date)}`,
+      notes: existing.notes,
+    });
+  }, [paymentsFor, removePayment, logActivity]);
 
   // Installment handlers
   const handleSaveInstallment = useCallback(async (data: Omit<Installment, 'id' | 'createdAt'>) => {
-    if (editingInstallment) { await editInstallment(editingInstallment.id, data); showToast('Installment updated'); }
-    else { await addInstallment(data); showToast('Installment added'); }
+    const fields = installmentFields(accountNameById);
+    if (editingInstallment) {
+      await editInstallment(editingInstallment.id, data);
+      void logActivity(updatedEntry('installment', editingInstallment.id, data.itemName, editingInstallment, data, fields, data.currency));
+      showToast('Installment updated');
+    } else {
+      const created = await addInstallment(data);
+      void logActivity(createdEntry('installment', created.id, data.itemName, data, fields, data.currency));
+      showToast('Installment added');
+    }
     setShowInstallmentForm(false); setEditingInstallment(null);
-  }, [editingInstallment, editInstallment, addInstallment, showToast]);
+  }, [editingInstallment, editInstallment, addInstallment, showToast, accountNameById, logActivity]);
+
+  const handleDeleteInstallment = useCallback((id: string) => {
+    const inst = installments.find((i) => i.id === id);
+    showToast('Installment deleted', () => {
+      void removeInstallment(id);
+      if (inst) void logActivity(deletedEntry('installment', id, inst.itemName));
+    });
+  }, [installments, removeInstallment, showToast, logActivity]);
 
   const handleMarkInstallmentPaid = useCallback(async (id: string) => {
     const inst = installments.find((i) => i.id === id);
     if (!inst || inst.paidMonths >= inst.totalMonths) return;
-    await editInstallment(id, { paidMonths: inst.paidMonths + 1 });
+    const paidMonths = inst.paidMonths + 1;
+    await editInstallment(id, { paidMonths });
+    void logActivity({
+      feature: 'installment',
+      action: 'paid',
+      entityId: id,
+      entityName: inst.itemName,
+      amount: inst.monthlyPayment,
+      currency: inst.currency,
+      changes: [
+        { label: 'Months paid', kind: 'number', from: inst.paidMonths, to: paidMonths },
+        { label: 'Remaining', kind: 'money', from: (inst.totalMonths - inst.paidMonths) * inst.monthlyPayment, to: (inst.totalMonths - paidMonths) * inst.monthlyPayment },
+      ],
+      detail: paidMonths >= inst.totalMonths ? `Month ${paidMonths} of ${inst.totalMonths} · Completed` : `Month ${paidMonths} of ${inst.totalMonths}`,
+    });
     showToast('Month marked as paid');
-  }, [installments, editInstallment, showToast]);
+  }, [installments, editInstallment, showToast, logActivity]);
 
   const formatAmount = useCallback((amount: number, currency: string) => {
     return new Intl.NumberFormat('en-PH', { style: 'currency', currency }).format(amount);
@@ -395,19 +654,203 @@ function App() {
   const handleSaveEmployee = useCallback(async (data: Omit<Employee, 'id' | 'createdAt'>) => {
     if (editingEmployee) {
       await editEmployee(editingEmployee.id, data);
+      void logActivity(updatedEntry('payroll', editingEmployee.id, data.name, editingEmployee, data, EMPLOYEE_FIELDS, data.currency));
+      // Keep the open detail screen in step with the edit.
+      setSelectedEmployee((prev) => (prev && prev.id === editingEmployee.id ? { ...prev, ...data } : prev));
       showToast('Employee updated');
     } else {
-      await addEmployee(data);
+      const created = await addEmployee(data);
+      void logActivity(createdEntry('payroll', created.id, data.name, data, EMPLOYEE_FIELDS, data.currency));
       showToast('Employee added');
     }
     setShowEmployeeForm(false);
     setEditingEmployee(null);
-  }, [editingEmployee, editEmployee, addEmployee, showToast]);
+  }, [editingEmployee, editEmployee, addEmployee, showToast, logActivity]);
 
   const handleDeleteEmployee = useCallback((id: string) => {
+    const employee = employees.find((e) => e.id === id);
     setSelectedEmployee(null);
-    showToast('Employee deleted', () => { void removeEmployee(id); });
-  }, [removeEmployee, showToast]);
+    showToast('Employee deleted', () => {
+      void removeEmployee(id);
+      if (employee) void logActivity(deletedEntry('payroll', id, employee.name));
+    });
+  }, [employees, removeEmployee, showToast, logActivity]);
+
+  const handleAddAdvance = useCallback(async (employeeId: string, amount: number, notes?: string) => {
+    const employee = employees.find((e) => e.id === employeeId);
+    const created = await addAdvance(employeeId, amount, notes);
+    if (employee && created.length > 0) {
+      // An advance larger than what's left of this month's salary is split:
+      // the overflow is dated to next payday. Show both parts.
+      const [thisMonth, carried] = created;
+      const changes: ActivityFieldChange[] = carried
+        ? [
+            { label: `Deducted ${monthLabel(thisMonth!.date)}`, kind: 'money', from: null, to: thisMonth!.amount },
+            { label: `Carried to ${monthLabel(carried.date)}`, kind: 'money', from: null, to: carried.amount },
+          ]
+        : [];
+      void logActivity({
+        feature: 'payroll',
+        action: 'advanceGiven',
+        entityId: employeeId,
+        entityName: employee.name,
+        amount,
+        currency: employee.currency,
+        ...(changes.length > 0 ? { changes } : {}),
+        notes: notes?.trim() || undefined,
+      });
+    }
+    return created;
+  }, [employees, addAdvance, logActivity]);
+
+  const handleRemoveAdvance = useCallback(async (id: string) => {
+    const advance = advances.find((a) => a.id === id);
+    const employee = advance ? employees.find((e) => e.id === advance.employeeId) : undefined;
+    await removeAdvance(id);
+    if (advance && employee) {
+      void logActivity({
+        feature: 'payroll',
+        action: 'advanceRemoved',
+        entityId: employee.id,
+        entityName: employee.name,
+        amount: advance.amount,
+        currency: employee.currency,
+        detail: `Advance from ${shortDate(advance.date)}`,
+        notes: advance.notes,
+      });
+    }
+  }, [advances, employees, removeAdvance, logActivity]);
+
+  const handleSettlePayday = useCallback(async (employeeId: string) => {
+    const employee = employees.find((e) => e.id === employeeId);
+    const deducted = currentMonthPendingAdvances(employeeId);
+    await settlePayday(employeeId);
+    if (employee && deducted > 0) {
+      const netPay = Math.max(0, employee.salary - deducted);
+      void logActivity({
+        feature: 'payroll',
+        action: 'settled',
+        entityId: employeeId,
+        entityName: employee.name,
+        amount: netPay,
+        currency: employee.currency,
+        changes: [
+          { label: 'Salary', kind: 'money', from: null, to: employee.salary },
+          { label: 'Advances deducted', kind: 'money', from: null, to: deducted },
+          { label: 'Net pay', kind: 'money', from: null, to: netPay },
+        ],
+        detail: `Payday for ${monthLabel(todayISO())}`,
+      });
+      showToast(`Paid ${employee.name} ${formatCurrency(netPay, employee.currency)}`);
+    }
+  }, [employees, currentMonthPendingAdvances, settlePayday, logActivity, showToast]);
+
+  // Trips: every change is logged against the trip itself, so a trip's
+  // history lists its members, expenses and settlements in one place.
+  const handleCreateTrip = useCallback((name: string, currency?: string) => {
+    const trip = createTrip(name, currency);
+    void logActivity({
+      feature: 'trip',
+      action: 'created',
+      entityId: trip.id,
+      entityName: trip.name,
+      changes: [{ label: 'Currency', kind: 'text', from: null, to: trip.baseCurrency }],
+    });
+    return trip;
+  }, [createTrip, logActivity]);
+
+  const handleDeleteTrip = useCallback((id: string) => {
+    const trip = state.trips.find((t) => t.id === id);
+    deleteTrip(id);
+    if (trip) void logActivity({ ...deletedEntry('trip', id, trip.name), detail: 'Moved to Recently deleted' });
+  }, [state.trips, deleteTrip, logActivity]);
+
+  const handleRestoreTrip = useCallback((id: string) => {
+    const entry = deletedTrips.find((d) => d.trip.id === id);
+    restoreTrip(id);
+    if (entry) void logActivity({ feature: 'trip', action: 'restored', entityId: id, entityName: entry.trip.name });
+  }, [deletedTrips, restoreTrip, logActivity]);
+
+  const handlePermanentlyDeleteTrip = useCallback((id: string) => {
+    const entry = deletedTrips.find((d) => d.trip.id === id);
+    permanentlyDeleteTrip(id);
+    if (entry) void logActivity({ feature: 'trip', action: 'purged', entityId: id, entityName: entry.trip.name });
+  }, [deletedTrips, permanentlyDeleteTrip, logActivity]);
+
+  const handleEmptyTrash = useCallback(() => {
+    for (const { trip } of deletedTrips) {
+      void logActivity({ feature: 'trip', action: 'purged', entityId: trip.id, entityName: trip.name, detail: 'Emptied Recently deleted' });
+    }
+    emptyTrash();
+  }, [deletedTrips, emptyTrash, logActivity]);
+
+  const handleAddMember = useCallback((name: string) => {
+    const member = addMember(name);
+    if (member && activeTrip) {
+      void logActivity({ feature: 'trip', action: 'memberAdded', entityId: activeTrip.id, entityName: activeTrip.name, detail: member.name });
+    }
+    return member;
+  }, [addMember, activeTrip, logActivity]);
+
+  const handleRemoveMember = useCallback((id: string) => {
+    const member = activeTrip?.members.find((m) => m.id === id);
+    const removed = removeMember(id);
+    if (removed && member && activeTrip) {
+      void logActivity({ feature: 'trip', action: 'memberRemoved', entityId: activeTrip.id, entityName: activeTrip.name, detail: member.name });
+    }
+    return removed;
+  }, [removeMember, activeTrip, logActivity]);
+
+  const handleAddTripExpense = useCallback((expense: Omit<Expense, 'id' | 'createdAt'>) => {
+    const created = addExpense(expense);
+    if (created && activeTrip) {
+      const payer = activeTrip.members.find((m) => m.id === expense.paidBy)?.name;
+      void logActivity({
+        feature: 'trip',
+        action: expense.isSettlement ? 'paid' : 'expenseAdded',
+        entityId: activeTrip.id,
+        entityName: activeTrip.name,
+        amount: expense.amount,
+        currency: expense.currency,
+        detail: expense.description,
+        ...(!expense.isSettlement && payer ? { changes: [{ label: 'Paid by', kind: 'text' as const, from: null, to: payer }] } : {}),
+      });
+    }
+    return created;
+  }, [addExpense, activeTrip, logActivity]);
+
+  const handleEditTripExpense = useCallback((id: string, updates: Partial<Expense>) => {
+    const before = activeTrip?.expenses.find((e) => e.id === id);
+    editExpense(id, updates);
+    if (!before || !activeTrip) return;
+    const memberName = (memberId: string) => activeTrip.members.find((m) => m.id === memberId)?.name;
+    const changes = diffFields(before, updates, expenseFields(memberName, activeTrip.customCategories));
+    if (changes.length === 0) return;
+    void logActivity({
+      feature: 'trip',
+      action: 'expenseEdited',
+      entityId: activeTrip.id,
+      entityName: activeTrip.name,
+      currency: updates.currency ?? before.currency,
+      detail: updates.description ?? before.description,
+      changes,
+    });
+  }, [editExpense, activeTrip, logActivity]);
+
+  const handleRemoveTripExpense = useCallback((id: string) => {
+    const before = activeTrip?.expenses.find((e) => e.id === id);
+    removeExpense(id);
+    if (!before || !activeTrip) return;
+    void logActivity({
+      feature: 'trip',
+      action: before.isSettlement ? 'paymentRemoved' : 'expenseRemoved',
+      entityId: activeTrip.id,
+      entityName: activeTrip.name,
+      amount: before.amount,
+      currency: before.currency,
+      detail: before.description,
+    });
+  }, [removeExpense, activeTrip, logActivity]);
 
   const handleOnboardingComplete = useCallback(async (prefs: { displayName: string; defaultCurrency: string; theme: ThemePreference }) => {
     setTheme(prefs.theme);
@@ -461,7 +904,8 @@ function App() {
       <Header
         activeTrip={activeTrip}
         onBack={() => {
-          if (showSettings) { setShowSettings(false); }
+          if (activityView) { setActivityView(null); }
+          else if (showSettings) { setShowSettings(false); }
           else if (showAccountDetail) { setSelectedAccountId(null); }
           else { setActiveTrip(null); }
         }}
@@ -564,7 +1008,16 @@ function App() {
           )
         )}
         {!showSettings && activeTab === 'plan' && (
-          showCashflowForecast ? (
+          activityView ? (
+            <ActivityLog
+              key={`${activityView.feature ?? 'all'}-${activityView.entityId ?? ''}`}
+              entries={activityLog}
+              title={activityView.title}
+              initialFeature={activityView.feature}
+              entityId={activityView.entityId}
+              onBack={() => setActivityView(null)}
+            />
+          ) : showCashflowForecast ? (
             <CashflowForecast
               transactions={transactions}
               installments={installments}
@@ -581,6 +1034,7 @@ function App() {
               transactions={transactions}
               onEdit={handleEditTransaction}
               onDelete={handleDeleteTransaction}
+              onOpenHistory={() => setActivityView({ title: 'Planned payment history', feature: 'plannedPayment' })}
               onBack={() => setShowPlannedPayments(false)}
             />
           ) : showBudgetList ? (
@@ -591,6 +1045,9 @@ function App() {
               onEdit={(b) => { setEditingBudget(b); setShowCreateBudget({ mode: b.type }); }}
               onDelete={handleDeleteBudget}
               onConfirmBill={(budget) => setPendingConfirmBill(budget)}
+              onAdjust={(b, direction) => setAdjustTarget({ kind: 'budget', id: b.id, direction })}
+              onOpenHistory={() => setActivityView({ title: 'Budget history', feature: 'budget' })}
+              onOpenItemHistory={(b) => setActivityView({ title: `${b.name} history`, entityId: b.id })}
               onBack={() => setShowBudgetList(false)}
             />
           ) : showGoalList ? (
@@ -599,7 +1056,10 @@ function App() {
               accounts={accounts}
               onAdd={() => { setEditingGoal(null); setShowGoalForm(true); }}
               onEdit={(g) => { setEditingGoal(g); setShowGoalForm(true); }}
-              onDelete={(id) => { showToast('Goal deleted', () => { void removeGoal(id); }); }}
+              onDelete={handleDeleteGoal}
+              onAdjust={(g, direction) => setAdjustTarget({ kind: 'goal', id: g.id, direction })}
+              onOpenHistory={() => setActivityView({ title: 'Goal history', feature: 'goal' })}
+              onOpenItemHistory={(g) => setActivityView({ title: `${g.name} history`, entityId: g.id })}
               onBack={() => setShowGoalList(false)}
             />
           ) : showDebtList && selectedDebtId ? (
@@ -612,10 +1072,11 @@ function App() {
                   payments={paymentsFor(selectedDebt.id)}
                   onBack={() => setSelectedDebtId(null)}
                   onEdit={() => { setEditingDebt(selectedDebt); setShowDebtForm(true); }}
-                  onDelete={() => { setSelectedDebtId(null); showToast('Debt deleted', () => { void removeDebt(selectedDebt.id); }); }}
-                  onAddPayment={addPayment}
-                  onEditPayment={editPayment}
-                  onRemovePayment={removePayment}
+                  onDelete={() => { setSelectedDebtId(null); handleDeleteDebt(selectedDebt.id); }}
+                  onAddPayment={handleAddDebtPayment}
+                  onEditPayment={(id, updates) => handleEditDebtPayment(selectedDebt, id, updates)}
+                  onRemovePayment={(id) => handleRemoveDebtPayment(selectedDebt, id)}
+                  onOpenHistory={() => setActivityView({ title: `${selectedDebt.personName} history`, entityId: selectedDebt.id })}
                 />
               );
             })()
@@ -625,8 +1086,9 @@ function App() {
               onAdd={() => { setEditingDebt(null); setShowDebtForm(true); }}
               onEdit={(d) => { setEditingDebt(d); setShowDebtForm(true); }}
               onOpen={(d) => setSelectedDebtId(d.id)}
-              onDelete={(id) => { showToast('Debt deleted', () => { void removeDebt(id); }); }}
+              onDelete={handleDeleteDebt}
               onRecordPayment={handleRecordPayment}
+              onOpenHistory={() => setActivityView({ title: 'Debt history', feature: 'debt' })}
               onBack={() => setShowDebtList(false)}
             />
           ) : showInstallmentList ? (
@@ -635,8 +1097,10 @@ function App() {
               accounts={accounts}
               onAdd={() => { setEditingInstallment(null); setShowInstallmentForm(true); }}
               onEdit={(i) => { setEditingInstallment(i); setShowInstallmentForm(true); }}
-              onDelete={(id) => { showToast('Installment deleted', () => { void removeInstallment(id); }); }}
+              onDelete={handleDeleteInstallment}
               onMarkPaid={handleMarkInstallmentPaid}
+              onOpenHistory={() => setActivityView({ title: 'Installment history', feature: 'installment' })}
+              onOpenItemHistory={(i) => setActivityView({ title: `${i.itemName} history`, entityId: i.id })}
               onBack={() => setShowInstallmentList(false)}
             />
           ) : showPayrollList && !selectedEmployee ? (
@@ -645,6 +1109,7 @@ function App() {
               currentMonthPendingAdvances={currentMonthPendingAdvances}
               onAdd={() => { setEditingEmployee(null); setShowEmployeeForm(true); }}
               onSelect={(emp) => setSelectedEmployee(emp)}
+              onOpenHistory={() => setActivityView({ title: 'Payroll history', feature: 'payroll' })}
               onBack={() => setShowPayrollList(false)}
               formatAmount={formatAmount}
             />
@@ -655,9 +1120,10 @@ function App() {
               onBack={() => setSelectedEmployee(null)}
               onEdit={() => { setEditingEmployee(selectedEmployee); setShowEmployeeForm(true); }}
               onDelete={() => handleDeleteEmployee(selectedEmployee.id)}
-              onAddAdvance={addAdvance}
-              onRemoveAdvance={removeAdvance}
-              onSettle={settlePayday}
+              onAddAdvance={handleAddAdvance}
+              onRemoveAdvance={handleRemoveAdvance}
+              onSettle={handleSettlePayday}
+              onOpenHistory={() => setActivityView({ title: `${selectedEmployee.name} history`, entityId: selectedEmployee.id })}
               formatAmount={formatAmount}
             />
           ) : (
@@ -673,16 +1139,16 @@ function App() {
               installments={installments}
               employees={employees}
               onSelectTrip={setActiveTrip}
-              onCreateTrip={createTrip}
-              onDeleteTrip={deleteTrip}
-              onRestoreTrip={restoreTrip}
-              onPermanentlyDeleteTrip={permanentlyDeleteTrip}
-              onEmptyTrash={emptyTrash}
-              onAddMember={addMember}
-              onRemoveMember={removeMember}
-              onAddExpense={addExpense}
-              onRemoveExpense={removeExpense}
-              onEditExpense={editExpense}
+              onCreateTrip={handleCreateTrip}
+              onDeleteTrip={handleDeleteTrip}
+              onRestoreTrip={handleRestoreTrip}
+              onPermanentlyDeleteTrip={handlePermanentlyDeleteTrip}
+              onEmptyTrash={handleEmptyTrash}
+              onAddMember={handleAddMember}
+              onRemoveMember={handleRemoveMember}
+              onAddExpense={handleAddTripExpense}
+              onRemoveExpense={handleRemoveTripExpense}
+              onEditExpense={handleEditTripExpense}
               onUpdateTrip={(updates) => activeTrip && updateTrip(activeTrip.id, updates)}
               onOpenCashflow={() => setShowCashflowForecast(true)}
               onOpenPlannedPayments={() => setShowPlannedPayments(true)}
@@ -691,6 +1157,9 @@ function App() {
               onOpenDebts={() => setShowDebtList(true)}
               onOpenInstallments={() => setShowInstallmentList(true)}
               onOpenPayroll={() => setShowPayrollList(true)}
+              activityCount={activityLog.length}
+              onOpenActivity={() => setActivityView({ title: 'Activity history' })}
+              onOpenTripHistory={(trip) => setActivityView({ title: `${trip.name} history`, entityId: trip.id })}
               showToast={showToast}
             />
           )
@@ -715,7 +1184,7 @@ function App() {
           onTabChange={(tab) => {
             setActiveTab(tab);
             if (tab !== 'wallet') setSelectedAccountId(null);
-            if (tab !== 'plan') { setActiveTrip(null); setShowCashflowForecast(false); setShowPlannedPayments(false); setShowBudgetList(false); setShowGoalList(false); setShowDebtList(false); setSelectedDebtId(null); setShowInstallmentList(false); setShowPayrollList(false); setSelectedEmployee(null); }
+            if (tab !== 'plan') { setActivityView(null); setAdjustTarget(null); setActiveTrip(null); setShowCashflowForecast(false); setShowPlannedPayments(false); setShowBudgetList(false); setShowGoalList(false); setShowDebtList(false); setSelectedDebtId(null); setShowInstallmentList(false); setShowPayrollList(false); setSelectedEmployee(null); }
           }}
           onFabClick={() => setShowActionMenu(!showActionMenu)}
           fabOpen={showActionMenu}
@@ -787,8 +1256,22 @@ function App() {
           onConfirm={async (txn, newLastConfirmedMonth) => {
             // Same id as the auto-posted bill for this month, so confirming on
             // two devices updates one transaction instead of adding two.
-            await addTransaction({ ...txn, id: commitmentTransactionId(pendingConfirmBill.id, newLastConfirmedMonth) });
+            const transactionId = commitmentTransactionId(pendingConfirmBill.id, newLastConfirmedMonth);
+            await addTransaction({ ...txn, id: transactionId });
             await editBudget(pendingConfirmBill.id, { lastConfirmedMonth: newLastConfirmedMonth });
+            void logActivity({
+              id: `activity-${transactionId}`,
+              feature: 'budget',
+              action: 'paid',
+              entityId: pendingConfirmBill.id,
+              entityName: pendingConfirmBill.name,
+              amount: txn.amount,
+              currency: txn.currency,
+              changes: txn.amount !== pendingConfirmBill.monthlyLimit
+                ? [{ label: 'Estimated', kind: 'money', from: null, to: pendingConfirmBill.monthlyLimit }]
+                : undefined,
+              detail: `Confirmed for ${monthLabel(newLastConfirmedMonth)} · paid ${shortDate(txn.date)}`,
+            });
             const remaining = budgetsWithSpending.filter(
               (b) => b.isPendingThisMonth && b.id !== pendingConfirmBill.id
             );
@@ -796,6 +1279,49 @@ function App() {
           }}
         />
       )}
+
+      {adjustTarget?.kind === 'budget' && (() => {
+        const budget = budgetsWithSpending.find((b) => b.id === adjustTarget.id);
+        if (!budget) return null;
+        const label = budget.isCommitment ? 'Bill amount' : 'Monthly limit';
+        return (
+          <AdjustAmountSheet
+            key={`budget-${budget.id}`}
+            title={budget.isCommitment ? 'Adjust bill amount' : 'Adjust budget'}
+            entityName={budget.name}
+            valueLabel={label}
+            currentValue={budget.monthlyLimit}
+            currency={budget.currency}
+            initialDirection={adjustTarget.direction}
+            increaseLabel="Add"
+            decreaseLabel="Reduce"
+            allowZero={false}
+            onConfirm={(direction, amount, next, notes) => handleAdjustBudget(budget, direction, amount, next, notes)}
+            onClose={() => setAdjustTarget(null)}
+          />
+        );
+      })()}
+
+      {adjustTarget?.kind === 'goal' && (() => {
+        const goal = goals.find((g) => g.id === adjustTarget.id);
+        if (!goal) return null;
+        return (
+          <AdjustAmountSheet
+            key={`goal-${goal.id}`}
+            title="Update savings"
+            entityName={goal.name}
+            valueLabel="Saved"
+            currentValue={goal.savedAmount}
+            currency={goal.currency}
+            initialDirection={adjustTarget.direction}
+            increaseLabel="Add money"
+            decreaseLabel="Withdraw"
+            allowZero
+            onConfirm={(direction, amount, next, notes) => handleAdjustGoal(goal, direction, amount, next, notes)}
+            onClose={() => setAdjustTarget(null)}
+          />
+        );
+      })()}
 
       {showGoalForm && (
         <GoalForm

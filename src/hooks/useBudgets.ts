@@ -7,7 +7,7 @@ import {
   deleteBudget as dbDeleteBudget,
 } from '../db/storage';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
-import { deriveCommitmentState, planAutoConfirm } from '../utils/commitmentBudgets';
+import { deriveCommitmentState, planAutoConfirm, type AutoConfirmAction } from '../utils/commitmentBudgets';
 
 export interface BudgetWithSpending extends Budget {
   spent: number;
@@ -95,20 +95,25 @@ export function useBudgets(transactions: Transaction[]) {
   }, [budgets, transactions]);
 
   const runAutoConfirmOnce = useCallback(
-    async (addTransactionIfAbsent: (txn: Omit<Transaction, 'createdAt'>) => Promise<boolean>) => {
+    async (addTransactionIfAbsent: (txn: Omit<Transaction, 'createdAt'>) => Promise<boolean>): Promise<AutoConfirmAction[]> => {
       // Plan from the stored budgets, not React state: this runs after the
       // first sync pull, which may have just updated lastConfirmedMonth.
       const plan = planAutoConfirm(await loadBudgets(), new Date());
-      if (plan.length === 0) return;
+      if (plan.length === 0) return [];
+      // Bills this device actually posted (not ones another device already had).
+      const posted: AutoConfirmAction[] = [];
       for (const action of plan) {
         // Deterministic id + insert-if-absent: re-running a month (another
         // device posted it, or the app closed before lastConfirmedMonth was
         // saved) never creates a second copy of the bill.
-        await addTransactionIfAbsent({ ...action.transaction, id: action.transactionId });
+        if (await addTransactionIfAbsent({ ...action.transaction, id: action.transactionId })) {
+          posted.push(action);
+        }
         await dbUpdateBudget(action.budgetId, { lastConfirmedMonth: action.newLastConfirmedMonth });
       }
       // Refresh local budget state to pick up lastConfirmedMonth stamps
       await refresh();
+      return posted;
     },
     [refresh]
   );

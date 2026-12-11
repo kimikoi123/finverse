@@ -5,6 +5,7 @@ import { parseISODateLocal } from '../utils/dates';
 import { formatCurrency } from '../utils/currencies';
 import type { DebtEntry, DebtPayment } from '../types';
 import ConfirmDialog from './ui/ConfirmDialog';
+import HistoryButton from './ui/HistoryButton';
 
 interface DebtDetailProps {
   debt: DebtEntry;
@@ -15,6 +16,7 @@ interface DebtDetailProps {
   onAddPayment: (debtId: string, amount: number, notes?: string) => Promise<DebtPayment>;
   onEditPayment: (id: string, updates: { amount?: number; notes?: string }) => Promise<void>;
   onRemovePayment: (id: string) => Promise<void>;
+  onOpenHistory: () => void;
 }
 
 export default function DebtDetail({
@@ -26,6 +28,7 @@ export default function DebtDetail({
   onAddPayment,
   onEditPayment,
   onRemovePayment,
+  onOpenHistory,
 }: DebtDetailProps) {
   const [showPaymentInput, setShowPaymentInput] = useState(false);
   const [paymentAmount, setPaymentAmount] = useState('');
@@ -109,6 +112,7 @@ export default function DebtDetail({
             <ArrowLeft size={18} />
           </button>
           <div className="flex gap-2">
+            <HistoryButton variant="onDark" onClick={onOpenHistory} />
             <button onClick={onEdit} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors">
               Edit
             </button>

@@ -4,6 +4,7 @@ import { parseAmountInput } from '../utils/amountParser';
 import { parseISODateLocal } from '../utils/dates';
 import type { Employee, Advance } from '../types';
 import ConfirmDialog from './ui/ConfirmDialog';
+import HistoryButton from './ui/HistoryButton';
 
 interface EmployeeDetailProps {
   employee: Employee;
@@ -14,6 +15,7 @@ interface EmployeeDetailProps {
   onAddAdvance: (employeeId: string, amount: number, notes?: string) => Promise<Advance[]>;
   onRemoveAdvance: (id: string) => Promise<void>;
   onSettle: (employeeId: string) => Promise<void>;
+  onOpenHistory: () => void;
   formatAmount: (amount: number, currency: string) => string;
 }
 
@@ -83,6 +85,7 @@ export default function EmployeeDetail({
   onAddAdvance,
   onRemoveAdvance,
   onSettle,
+  onOpenHistory,
   formatAmount,
 }: EmployeeDetailProps) {
   const [showAdvanceInput, setShowAdvanceInput] = useState(false);
@@ -148,6 +151,7 @@ export default function EmployeeDetail({
             <ArrowLeft size={18} />
           </button>
           <div className="flex gap-2">
+            <HistoryButton variant="onDark" onClick={onOpenHistory} />
             <button onClick={onEdit} className="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition-colors">
               Edit
             </button>
