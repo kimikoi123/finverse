@@ -37,9 +37,3 @@ export const ALL_INSTITUTIONS = [...BANKS, ...EWALLETS];
 export function getInstitution(key: string): Institution | undefined {
   return ALL_INSTITUTIONS.find((i) => i.key === key);
 }
-
-export function getInstitutionInitials(name: string): string {
-  const words = name.split(/\s+/);
-  if (words.length === 1) return name.slice(0, 2).toUpperCase();
-  return (words[0]![0]! + words[1]![0]!).toUpperCase();
-}

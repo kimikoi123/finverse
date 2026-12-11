@@ -1,5 +1,5 @@
 import type { Account, AccountGradient } from '../types';
-import { ACCOUNT_GRADIENTS, DEFAULT_GRADIENT } from '../hooks/useAccounts';
+import { DEFAULT_GRADIENT } from '../hooks/useAccounts';
 
 // Parse a 3- or 6-digit hex string into [r, g, b]. Returns null for garbage.
 function parseHex(hex: string): [number, number, number] | null {
@@ -51,10 +51,3 @@ export function buildCardBackground(
 // read as physical card stock. Theme-independent.
 export const CARD_INSET_SHADOW =
   'inset 0 1px 0 rgba(255,255,255,0.18), 0 1px 2px rgba(0,0,0,0.08)';
-
-// Match a stored gradient back to a known preset by id so the picker can
-// pre-select the right tile when editing. Falls back to null.
-export function findPresetById(id: string | undefined) {
-  if (!id) return null;
-  return ACCOUNT_GRADIENTS.find((g) => g.id === id) ?? null;
-}

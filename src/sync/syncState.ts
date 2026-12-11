@@ -43,10 +43,6 @@ export function update(patch: Partial<SyncSnapshot>): void {
   for (const listener of listeners) listener();
 }
 
-export function reset(): void {
-  update(INITIAL);
-}
-
 function shallowEqual(a: SyncSnapshot, b: SyncSnapshot): boolean {
   return (
     a.status === b.status &&

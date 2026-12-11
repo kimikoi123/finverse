@@ -34,10 +34,3 @@ export async function recognizeReceiptText(
   const result = await worker.recognize(image);
   return result.data.text;
 }
-
-export async function terminateOcrWorker(): Promise<void> {
-  if (workerInstance) {
-    await workerInstance.terminate();
-    workerInstance = null;
-  }
-}
