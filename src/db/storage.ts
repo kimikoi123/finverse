@@ -294,11 +294,6 @@ export async function getTransactions(): Promise<Transaction[]> {
   return all.filter((t) => !t.deletedAt);
 }
 
-export async function getTransactionsByDateRange(startDate: string, endDate: string): Promise<Transaction[]> {
-  const all = await db.transactions.where('date').between(startDate, endDate, true, true).reverse().toArray();
-  return all.filter((t) => !t.deletedAt);
-}
-
 export async function updateTransaction(id: string, updates: Partial<Transaction>): Promise<void> {
   await db.transactions.update(id, stampUpdate(updates));
   await enqueuePush('transaction', id);
@@ -487,10 +482,6 @@ export async function loadAdvances(): Promise<Advance[]> {
 export async function addAdvance(advance: Advance): Promise<void> {
   await db.advances.put(stampWrite(advance));
   await enqueuePush('advance', advance.id);
-}
-export async function updateAdvance(id: string, updates: Partial<Advance>): Promise<void> {
-  await db.advances.update(id, stampUpdate(updates));
-  await enqueuePush('advance', id);
 }
 export async function deleteAdvance(id: string): Promise<void> {
   await db.advances.update(id, tombstoneUpdate());
