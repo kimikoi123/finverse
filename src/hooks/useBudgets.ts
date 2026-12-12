@@ -5,6 +5,7 @@ import {
   addBudget as dbAddBudget,
   updateBudget as dbUpdateBudget,
   deleteBudget as dbDeleteBudget,
+  restoreBudget as dbRestoreBudget,
 } from '../db/storage';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
 import { deriveCommitmentState, planAutoConfirm, type AutoConfirmAction } from '../utils/commitmentBudgets';
@@ -52,6 +53,12 @@ export function useBudgets(transactions: Transaction[]) {
     await dbDeleteBudget(id);
     setBudgets((prev) => prev.filter((b) => b.id !== id));
   }, []);
+
+  // Undo of a delete.
+  const restoreBudget = useCallback(async (id: string) => {
+    await dbRestoreBudget(id);
+    await refresh();
+  }, [refresh]);
 
   // Calculate spending for each budget this month
   const budgetsWithSpending = useMemo((): BudgetWithSpending[] => {
@@ -118,5 +125,5 @@ export function useBudgets(transactions: Transaction[]) {
     [refresh]
   );
 
-  return { budgets: budgetsWithSpending, loading, addBudget, editBudget, removeBudget, runAutoConfirmOnce };
+  return { budgets: budgetsWithSpending, loading, addBudget, editBudget, removeBudget, restoreBudget, runAutoConfirmOnce };
 }

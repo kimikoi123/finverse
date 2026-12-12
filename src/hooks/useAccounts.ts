@@ -5,6 +5,7 @@ import {
   addAccount as dbAddAccount,
   updateAccount as dbUpdateAccount,
   deleteAccount as dbDeleteAccount,
+  restoreAccount as dbRestoreAccount,
   batchUpdateSortOrder,
 } from '../db/storage';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
@@ -83,6 +84,13 @@ export function useAccounts() {
     setAccounts((prev) => prev.filter((a) => a.id !== id));
   }, []);
 
+  // Undo of a delete. Reloads rather than re-inserting so the item lands back
+  // in its sorted place.
+  const restoreAccount = useCallback(async (id: string) => {
+    await dbRestoreAccount(id);
+    await refresh();
+  }, [refresh]);
+
   const reorderAccounts = useCallback(async (activeId: string, overId: string) => {
     const oldIndex = accounts.findIndex((a) => a.id === activeId);
     const newIndex = accounts.findIndex((a) => a.id === overId);
@@ -111,5 +119,5 @@ export function useAccounts() {
     }, 0);
   }, [accounts]);
 
-  return { accounts, loading, addAccount, editAccount, removeAccount, reorderAccounts, netWorth };
+  return { accounts, loading, addAccount, editAccount, removeAccount, restoreAccount, reorderAccounts, netWorth };
 }

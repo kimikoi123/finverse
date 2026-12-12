@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Goal } from '../types';
-import { loadGoals, addGoal as dbAdd, updateGoal as dbUpdate, deleteGoal as dbDelete } from '../db/storage';
+import { loadGoals, addGoal as dbAdd, updateGoal as dbUpdate, deleteGoal as dbDelete, restoreGoal as dbRestore } from '../db/storage';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
 
 export function useGoals() {
@@ -33,5 +33,11 @@ export function useGoals() {
     setGoals((prev) => prev.filter((g) => g.id !== id));
   }, []);
 
-  return { goals, loading, addGoal, editGoal, removeGoal };
+  // Undo of a delete.
+  const restoreGoal = useCallback(async (id: string) => {
+    await dbRestore(id);
+    await refresh();
+  }, [refresh]);
+
+  return { goals, loading, addGoal, editGoal, removeGoal, restoreGoal };
 }

@@ -129,11 +129,22 @@ function App() {
   const { toasts, showToast, undoToast, dismissToast, duration } = useToast();
   const { theme, setTheme } = useTheme();
   const { privacyMode, togglePrivacyMode } = usePrivacyMode();
-  const { transactions, addTransaction, addTransactionIfAbsent, addTransactions, editTransaction, removeTransaction } = useTransactions();
+  const { transactions, addTransaction, addTransactionIfAbsent, addTransactions, editTransaction, removeTransaction, restoreTransaction } = useTransactions();
   const { preferences, loading: prefsLoading, updatePreferences } = useUserPreferences();
-  const { accounts, netWorth, addAccount, editAccount, removeAccount, reorderAccounts } = useAccounts();
-  const { budgets: budgetsWithSpending, addBudget, editBudget, removeBudget, runAutoConfirmOnce } = useBudgets(transactions);
-  const { activityLog, logActivity } = useActivityLog();
+  const { accounts, netWorth, addAccount, editAccount, removeAccount, restoreAccount, reorderAccounts } = useAccounts();
+  const { budgets: budgetsWithSpending, addBudget, editBudget, removeBudget, restoreBudget, runAutoConfirmOnce } = useBudgets(transactions);
+  const { activityLog, logActivity, retractActivity } = useActivityLog();
+
+  // Deletes take effect at once, so the item leaves the screen immediately;
+  // the toast's Undo runs this to put it back. It also retracts the delete's
+  // history entry (`logged`), so an undone delete leaves no trace there.
+  const undoDelete = useCallback(
+    (restore: () => unknown, logged?: Promise<string | null>) => () => {
+      void restore();
+      void logged?.then((logId) => { if (logId) void retractActivity(logId); });
+    },
+    [retractActivity],
+  );
 
   // Auto-post due fixed bills once per launch, after the first sync pull so
   // a device that was offline sees bills another device already posted.
@@ -160,14 +171,14 @@ function App() {
       }
     })();
   }, [runAutoConfirmOnce, addTransactionIfAbsent, logActivity]);
-  const { goals, addGoal, editGoal, removeGoal } = useGoals();
+  const { goals, addGoal, editGoal, removeGoal, restoreGoal } = useGoals();
   const {
-    debts, addDebt, editDebt, removeDebt,
+    debts, addDebt, editDebt, removeDebt, restoreDebt,
     paymentsFor, addPayment, editPayment, removePayment,
   } = useDebts();
-  const { installments, addInstallment, editInstallment, removeInstallment } = useInstallments();
+  const { installments, addInstallment, editInstallment, removeInstallment, restoreInstallment } = useInstallments();
   const {
-    employees, advances, addEmployee, editEmployee, removeEmployee,
+    employees, advances, addEmployee, editEmployee, removeEmployee, restoreEmployee,
     addAdvance, removeAdvance, settlePayday,
     currentMonthPendingAdvances, advancesForEmployee,
   } = usePayroll();
@@ -330,13 +341,15 @@ function App() {
     setShowTransactionForm({ type: txn.type });
   }, []);
 
-  const handleDeleteTransaction = useCallback(async (id: string) => {
+  // Returns the Undo for callers that offer one (History's toast).
+  const handleDeleteTransaction = useCallback((id: string) => {
     const txn = transactions.find((t) => t.id === id);
-    await removeTransaction(id);
-    if (txn && isPlannedTransaction(txn, todayISO())) {
-      void logActivity({ ...deletedEntry('plannedPayment', id, transactionName(txn)), amount: txn.amount, currency: txn.currency });
-    }
-  }, [removeTransaction, transactions, logActivity]);
+    void removeTransaction(id);
+    const logged = txn && isPlannedTransaction(txn, todayISO())
+      ? logActivity({ ...deletedEntry('plannedPayment', id, transactionName(txn)), amount: txn.amount, currency: txn.currency })
+      : undefined;
+    return undoDelete(() => restoreTransaction(id), logged);
+  }, [removeTransaction, restoreTransaction, transactions, logActivity, undoDelete]);
 
   const handleSaveAccount = useCallback(async (data: Omit<Account, 'id' | 'createdAt' | 'sortOrder'>) => {
     if (editingAccount) {
@@ -358,9 +371,9 @@ function App() {
 
   const handleDeleteAccount = useCallback((id: string) => {
     setSelectedAccountId(null);
-    // Deferred delete: Undo cancels before the toast commits.
-    showToast('Account deleted', () => { void removeAccount(id); });
-  }, [removeAccount, showToast]);
+    void removeAccount(id);
+    showToast('Account deleted', undoDelete(() => restoreAccount(id)));
+  }, [removeAccount, restoreAccount, showToast, undoDelete]);
 
   const handleTransfer = useCallback(async (fromId: string, toId: string, amount: number) => {
     const fromAcc = accounts.find((a) => a.id === fromId);
@@ -433,11 +446,10 @@ function App() {
 
   const handleDeleteBudget = useCallback((id: string) => {
     const budget = budgetsWithSpending.find((b) => b.id === id);
-    showToast('Budget deleted', () => {
-      void removeBudget(id);
-      if (budget) void logActivity(deletedEntry('budget', id, budget.name));
-    });
-  }, [removeBudget, showToast, budgetsWithSpending, logActivity]);
+    void removeBudget(id);
+    const logged = logActivity(budget ? deletedEntry('budget', id, budget.name) : null);
+    showToast('Budget deleted', undoDelete(() => restoreBudget(id), logged));
+  }, [removeBudget, restoreBudget, showToast, budgetsWithSpending, logActivity, undoDelete]);
 
   // Add / Reduce: moves a budget's monthly limit (or a fixed bill's amount)
   // up or down and records the change with an optional note.
@@ -476,11 +488,10 @@ function App() {
 
   const handleDeleteGoal = useCallback((id: string) => {
     const goal = goals.find((g) => g.id === id);
-    showToast('Goal deleted', () => {
-      void removeGoal(id);
-      if (goal) void logActivity(deletedEntry('goal', id, goal.name));
-    });
-  }, [goals, removeGoal, showToast, logActivity]);
+    void removeGoal(id);
+    const logged = logActivity(goal ? deletedEntry('goal', id, goal.name) : null);
+    showToast('Goal deleted', undoDelete(() => restoreGoal(id), logged));
+  }, [goals, removeGoal, restoreGoal, showToast, logActivity, undoDelete]);
 
   // Add money / Withdraw on a goal's saved amount.
   const handleAdjustGoal = useCallback(async (
@@ -523,11 +534,10 @@ function App() {
 
   const handleDeleteDebt = useCallback((id: string) => {
     const debt = debts.find((d) => d.id === id);
-    showToast('Debt deleted', () => {
-      void removeDebt(id);
-      if (debt) void logActivity(deletedEntry('debt', id, debt.personName));
-    });
-  }, [debts, removeDebt, showToast, logActivity]);
+    void removeDebt(id);
+    const logged = logActivity(debt ? deletedEntry('debt', id, debt.personName) : null);
+    showToast('Debt deleted', undoDelete(() => restoreDebt(id), logged));
+  }, [debts, removeDebt, restoreDebt, showToast, logActivity, undoDelete]);
 
   // Debt payments: record, edit and remove all log the remaining balance
   // before and after, so the history reads as a running statement.
@@ -619,11 +629,10 @@ function App() {
 
   const handleDeleteInstallment = useCallback((id: string) => {
     const inst = installments.find((i) => i.id === id);
-    showToast('Installment deleted', () => {
-      void removeInstallment(id);
-      if (inst) void logActivity(deletedEntry('installment', id, inst.itemName));
-    });
-  }, [installments, removeInstallment, showToast, logActivity]);
+    void removeInstallment(id);
+    const logged = logActivity(inst ? deletedEntry('installment', id, inst.itemName) : null);
+    showToast('Installment deleted', undoDelete(() => restoreInstallment(id), logged));
+  }, [installments, removeInstallment, restoreInstallment, showToast, logActivity, undoDelete]);
 
   const handleMarkInstallmentPaid = useCallback(async (id: string) => {
     const inst = installments.find((i) => i.id === id);
@@ -670,11 +679,10 @@ function App() {
   const handleDeleteEmployee = useCallback((id: string) => {
     const employee = employees.find((e) => e.id === id);
     setSelectedEmployee(null);
-    showToast('Employee deleted', () => {
-      void removeEmployee(id);
-      if (employee) void logActivity(deletedEntry('payroll', id, employee.name));
-    });
-  }, [employees, removeEmployee, showToast, logActivity]);
+    void removeEmployee(id);
+    const logged = logActivity(employee ? deletedEntry('payroll', id, employee.name) : null);
+    showToast('Employee deleted', undoDelete(() => restoreEmployee(id), logged));
+  }, [employees, removeEmployee, restoreEmployee, showToast, logActivity, undoDelete]);
 
   const handleAddAdvance = useCallback(async (employeeId: string, amount: number, notes?: string) => {
     const employee = employees.find((e) => e.id === employeeId);
@@ -759,11 +767,15 @@ function App() {
     return trip;
   }, [createTrip, logActivity]);
 
+  // The trip, member and expense deletes below return their Undo; the list
+  // that offers it shows the toast.
   const handleDeleteTrip = useCallback((id: string) => {
     const trip = state.trips.find((t) => t.id === id);
-    deleteTrip(id);
-    if (trip) void logActivity({ ...deletedEntry('trip', id, trip.name), detail: 'Moved to Recently deleted' });
-  }, [state.trips, deleteTrip, logActivity]);
+    const undo = deleteTrip(id);
+    if (!trip || !undo) return undefined;
+    const logged = logActivity({ ...deletedEntry('trip', id, trip.name), detail: 'Moved to Recently deleted' });
+    return undoDelete(undo, logged);
+  }, [state.trips, deleteTrip, logActivity, undoDelete]);
 
   const handleRestoreTrip = useCallback((id: string) => {
     const entry = deletedTrips.find((d) => d.trip.id === id);
@@ -794,12 +806,11 @@ function App() {
 
   const handleRemoveMember = useCallback((id: string) => {
     const member = activeTrip?.members.find((m) => m.id === id);
-    const removed = removeMember(id);
-    if (removed && member && activeTrip) {
-      void logActivity({ feature: 'trip', action: 'memberRemoved', entityId: activeTrip.id, entityName: activeTrip.name, detail: member.name });
-    }
-    return removed;
-  }, [removeMember, activeTrip, logActivity]);
+    const undo = removeMember(id);
+    if (!undo || !member || !activeTrip) return undo;
+    const logged = logActivity({ feature: 'trip', action: 'memberRemoved', entityId: activeTrip.id, entityName: activeTrip.name, detail: member.name });
+    return undoDelete(undo, logged);
+  }, [removeMember, activeTrip, logActivity, undoDelete]);
 
   const handleAddTripExpense = useCallback((expense: Omit<Expense, 'id' | 'createdAt'>) => {
     const created = addExpense(expense);
@@ -839,9 +850,9 @@ function App() {
 
   const handleRemoveTripExpense = useCallback((id: string) => {
     const before = activeTrip?.expenses.find((e) => e.id === id);
-    removeExpense(id);
-    if (!before || !activeTrip) return;
-    void logActivity({
+    const undo = removeExpense(id);
+    if (!undo || !before || !activeTrip) return undo;
+    const logged = logActivity({
       feature: 'trip',
       action: before.isSettlement ? 'paymentRemoved' : 'expenseRemoved',
       entityId: activeTrip.id,
@@ -850,7 +861,8 @@ function App() {
       currency: before.currency,
       detail: before.description,
     });
-  }, [removeExpense, activeTrip, logActivity]);
+    return undoDelete(undo, logged);
+  }, [removeExpense, activeTrip, logActivity, undoDelete]);
 
   const handleOnboardingComplete = useCallback(async (prefs: { displayName: string; defaultCurrency: string; theme: ThemePreference }) => {
     setTheme(prefs.theme);

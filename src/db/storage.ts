@@ -21,6 +21,14 @@ const tombstoneUpdate = (): { deletedAt: number; updatedAt: number } => {
   return { deletedAt: now, updatedAt: now };
 };
 
+// Undo of a delete: clears the tombstone (Dexie drops a field set to
+// undefined). Stamped as a fresh write so that under last-write-wins the
+// restore beats the delete it undoes, here and on every synced device.
+const untombstoneUpdate = (): { deletedAt: undefined; updatedAt: number } => ({
+  deletedAt: undefined,
+  updatedAt: Date.now(),
+});
+
 // Enqueue a row into the push queue. Duplicate keys dedupe naturally
 // (Dexie put() upserts by primary key), so rapid repeated edits of the
 // same row only produce one queue entry until the sync engine drains it.
@@ -204,9 +212,11 @@ export async function getReceiptPhoto(expenseId: string): Promise<string | undef
   return resolveReceiptUrl(record);
 }
 
-export async function deleteReceiptPhoto(expenseId: string): Promise<void> {
+// Returns a function that undoes the delete: it puts the receipt back as it
+// was, local copy included, since the delete frees that copy right away.
+export async function deleteReceiptPhoto(expenseId: string): Promise<(() => Promise<void>) | undefined> {
   const existing = await db.receiptPhotos.get(expenseId);
-  if (!existing) return;
+  if (!existing) return undefined;
   const now = Date.now();
   await db.receiptPhotos.put({
     ...existing,
@@ -215,6 +225,10 @@ export async function deleteReceiptPhoto(expenseId: string): Promise<void> {
     updatedAt: now,
   });
   await enqueuePush('receipt', expenseId);
+  return async () => {
+    await db.receiptPhotos.put({ ...existing, updatedAt: Date.now() });
+    await enqueuePush('receipt', expenseId);
+  };
 }
 
 export async function getReceiptPhotosForTrip(expenseIds: string[]): Promise<Map<string, string>> {
@@ -303,6 +317,10 @@ export async function deleteTransaction(id: string): Promise<void> {
   await db.transactions.update(id, tombstoneUpdate());
   await enqueuePush('transaction', id);
 }
+export async function restoreTransaction(id: string): Promise<void> {
+  await db.transactions.update(id, untombstoneUpdate());
+  await enqueuePush('transaction', id);
+}
 
 // Accounts
 export async function loadAccounts(): Promise<Account[]> {
@@ -322,6 +340,10 @@ export async function updateAccount(id: string, updates: Partial<Account>): Prom
 
 export async function deleteAccount(id: string): Promise<void> {
   await db.accounts.update(id, tombstoneUpdate());
+  await enqueuePush('account', id);
+}
+export async function restoreAccount(id: string): Promise<void> {
+  await db.accounts.update(id, untombstoneUpdate());
   await enqueuePush('account', id);
 }
 
@@ -364,6 +386,10 @@ export async function deleteBudget(id: string): Promise<void> {
   await db.budgets.update(id, tombstoneUpdate());
   await enqueuePush('budget', id);
 }
+export async function restoreBudget(id: string): Promise<void> {
+  await db.budgets.update(id, untombstoneUpdate());
+  await enqueuePush('budget', id);
+}
 
 // Goals
 export async function loadGoals(): Promise<Goal[]> {
@@ -382,6 +408,10 @@ export async function deleteGoal(id: string): Promise<void> {
   await db.goals.update(id, tombstoneUpdate());
   await enqueuePush('goal', id);
 }
+export async function restoreGoal(id: string): Promise<void> {
+  await db.goals.update(id, untombstoneUpdate());
+  await enqueuePush('goal', id);
+}
 
 // Debts
 export async function loadDebts(): Promise<DebtEntry[]> {
@@ -398,6 +428,10 @@ export async function updateDebt(id: string, updates: Partial<DebtEntry>): Promi
 }
 export async function deleteDebt(id: string): Promise<void> {
   await db.debts.update(id, tombstoneUpdate());
+  await enqueuePush('debt', id);
+}
+export async function restoreDebt(id: string): Promise<void> {
+  await db.debts.update(id, untombstoneUpdate());
   await enqueuePush('debt', id);
 }
 
@@ -455,6 +489,10 @@ export async function deleteInstallment(id: string): Promise<void> {
   await db.installments.update(id, tombstoneUpdate());
   await enqueuePush('installment', id);
 }
+export async function restoreInstallment(id: string): Promise<void> {
+  await db.installments.update(id, untombstoneUpdate());
+  await enqueuePush('installment', id);
+}
 
 // Employees
 export async function loadEmployees(): Promise<Employee[]> {
@@ -471,6 +509,10 @@ export async function updateEmployee(id: string, updates: Partial<Employee>): Pr
 }
 export async function deleteEmployee(id: string): Promise<void> {
   await db.employees.update(id, tombstoneUpdate());
+  await enqueuePush('employee', id);
+}
+export async function restoreEmployee(id: string): Promise<void> {
+  await db.employees.update(id, untombstoneUpdate());
   await enqueuePush('employee', id);
 }
 
@@ -514,7 +556,9 @@ export async function deleteRule(id: string): Promise<void> {
 }
 
 // Activity log (append-only). Entries are written once and never edited, so
-// there is no update path. Newest first.
+// there is no update path. Newest first. The one removal is retraction: when
+// a delete is undone, its entry is taken back so the undone delete leaves no
+// trace in the history.
 export async function loadActivityLog(): Promise<ActivityEntry[]> {
   const all = await db.activityLog.orderBy('createdAt').reverse().toArray();
   return all.filter((e) => !e.deletedAt);
@@ -522,4 +566,8 @@ export async function loadActivityLog(): Promise<ActivityEntry[]> {
 export async function addActivityEntry(entry: ActivityEntry): Promise<void> {
   await db.activityLog.put(stampWrite(entry));
   await enqueuePush('activity', entry.id);
+}
+export async function retractActivityEntry(id: string): Promise<void> {
+  await db.activityLog.update(id, tombstoneUpdate());
+  await enqueuePush('activity', id);
 }

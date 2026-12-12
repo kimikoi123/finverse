@@ -4,7 +4,6 @@ import type { Transaction, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { todayISO, yesterdayISO } from '../utils/dates';
-import { TOAST_DURATION } from '../hooks/useToast';
 import ExportSheet from './ExportSheet';
 import ImportStatementSheet from './ImportStatementSheet';
 
@@ -14,9 +13,9 @@ interface HistoryTabProps {
   defaultCurrency: string;
   displayName: string;
   onEdit?: (transaction: Transaction) => void;
-  onDelete?: (id: string) => void;
+  onDelete?: (id: string) => (() => void) | undefined; // returns the Undo
   onImport?: (txns: Omit<Transaction, 'id' | 'createdAt'>[]) => Promise<unknown>;
-  showToast?: (message: string, onCommit?: () => void) => string;
+  showToast?: (message: string, onUndo?: () => void) => string;
 }
 
 type FilterType = 'all' | 'income' | 'expense';
@@ -35,28 +34,17 @@ function getDateLabel(dateStr: string, todayStr: string, yesterdayStr: string): 
 export default function HistoryTab({ transactions, accounts, defaultCurrency, displayName, onEdit, onDelete, onImport, showToast }: HistoryTabProps) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterType>('all');
-  const [pendingDeletes, setPendingDeletes] = useState<Set<string>>(new Set());
   const [showExportSheet, setShowExportSheet] = useState(false);
   const [showImportSheet, setShowImportSheet] = useState(false);
 
+  // Deletes at once; the toast's Undo brings the transaction back.
   const handleDelete = (t: Transaction) => {
     if (!onDelete || !showToast) return;
-    setPendingDeletes((prev) => new Set(prev).add(t.id));
-    showToast(`"${t.description || 'Transaction'}" deleted`, () => {
-      onDelete(t.id);
-    });
-    setTimeout(() => {
-      setPendingDeletes((prev) => {
-        const next = new Set(prev);
-        next.delete(t.id);
-        return next;
-      });
-    }, TOAST_DURATION + 500);
+    showToast(`"${t.description || 'Transaction'}" deleted`, onDelete(t.id));
   };
 
   const filteredTransactions = useMemo(() => {
     return transactions.filter((t) => {
-      if (pendingDeletes.has(t.id)) return false;
       if (filter !== 'all' && t.type !== filter) return false;
       if (search.trim() !== '') {
         const query = search.trim().toLowerCase();
@@ -64,7 +52,7 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
       }
       return true;
     });
-  }, [transactions, filter, search, pendingDeletes]);
+  }, [transactions, filter, search]);
 
   const groupedByDate = useMemo(() => {
     // Local calendar dates — transaction dates are stored as local ISO, so
