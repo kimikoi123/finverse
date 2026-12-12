@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Plus, Pencil, Trash2, ChevronRight } from 'lucide-react';
+import { ArrowLeft, Plus, Minus, Pencil, Trash2, ChevronRight } from 'lucide-react';
 import type { Budget } from '../types';
 import type { BudgetWithSpending } from '../hooks/useBudgets';
 import { formatCurrency } from '../utils/currencies';
@@ -7,6 +7,8 @@ import { getBudgetPreset } from '../utils/budgetPresets';
 import { monthKey } from '../utils/commitmentBudgets';
 import ConfirmDialog from './ui/ConfirmDialog';
 import LogoBadge from './ui/LogoBadge';
+import HistoryButton from './ui/HistoryButton';
+import type { AdjustDirection } from '../utils/activityLog';
 
 interface BudgetListProps {
   budgets: BudgetWithSpending[];
@@ -14,8 +16,45 @@ interface BudgetListProps {
   onCreateCustom: () => void;
   onEdit: (budget: Budget) => void;
   onDelete: (id: string) => void;
-  onConfirmBill: (budget: BudgetWithSpending) => void;  // NEW
+  onConfirmBill: (budget: BudgetWithSpending) => void;
+  onAdjust: (budget: BudgetWithSpending, direction: AdjustDirection) => void;
+  onOpenHistory: () => void;
+  onOpenItemHistory: (budget: BudgetWithSpending) => void;
   onBack: () => void;
+}
+
+// Add / Reduce / History row shared by every budget card. Stops click
+// propagation so tapping it never triggers the card's own action.
+function BudgetActions({
+  budget,
+  onAdjust,
+  onHistory,
+}: {
+  budget: BudgetWithSpending;
+  onAdjust: (direction: AdjustDirection) => void;
+  onHistory: () => void;
+}) {
+  return (
+    <div className="flex items-center gap-2 mt-3" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
+      <button
+        type="button"
+        onClick={() => onAdjust('increase')}
+        className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold bg-success/10 text-success hover:bg-success/20 active:scale-[0.97] transition-all"
+        aria-label={`Add to ${budget.name} budget`}
+      >
+        <Plus className="w-3.5 h-3.5" /> Add
+      </button>
+      <button
+        type="button"
+        onClick={() => onAdjust('decrease')}
+        className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold bg-danger/10 text-danger hover:bg-danger/20 active:scale-[0.97] transition-all"
+        aria-label={`Reduce ${budget.name} budget`}
+      >
+        <Minus className="w-3.5 h-3.5" /> Reduce
+      </button>
+      <HistoryButton variant="icon" onClick={onHistory} label={`${budget.name} history`} />
+    </div>
+  );
 }
 
 function getBarColor(percentage: number): string {
@@ -35,11 +74,15 @@ function CommitmentCard({
   onEdit,
   onDelete,
   onConfirm,
+  onAdjust,
+  onHistory,
 }: {
   budget: BudgetWithSpending;
   onEdit: () => void;
   onDelete: () => void;
   onConfirm: () => void;
+  onAdjust: (direction: AdjustDirection) => void;
+  onHistory: () => void;
 }) {
   const confirmedThisMonth =
     budget.lastConfirmedMonth === monthKey(new Date());
@@ -110,6 +153,7 @@ function CommitmentCard({
           )}
         </div>
         <p className="text-xs text-text-secondary mt-0.5">{secondary.text}</p>
+        <BudgetActions budget={budget} onAdjust={onAdjust} onHistory={onHistory} />
       </div>
       <div className="flex items-center gap-0.5 shrink-0 -my-1.5 -mr-1.5">
         <button
@@ -137,15 +181,19 @@ function BudgetCard({
   budget,
   onEdit,
   onDelete,
+  onAdjust,
+  onHistory,
 }: {
   budget: BudgetWithSpending;
   onEdit: () => void;
   onDelete: () => void;
+  onAdjust: (direction: AdjustDirection) => void;
+  onHistory: () => void;
 }) {
   const fillWidth = Math.min(budget.percentage, 100);
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3 hover:bg-surface-hover active:scale-[0.98] transition-all">
+    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3 hover:bg-surface-hover transition-all">
       {/* Icon circle */}
       {budget.type === 'category' ? (
         <div
@@ -183,6 +231,8 @@ function BudgetCard({
             style={{ width: `${fillWidth}%` }}
           />
         </div>
+
+        <BudgetActions budget={budget} onAdjust={onAdjust} onHistory={onHistory} />
       </div>
 
       {/* Action buttons */}
@@ -215,6 +265,9 @@ export default function BudgetList({
   onEdit,
   onDelete,
   onConfirmBill,
+  onAdjust,
+  onOpenHistory,
+  onOpenItemHistory,
   onBack,
 }: BudgetListProps) {
   const [pendingDelete, setPendingDelete] = useState<BudgetWithSpending | null>(null);
@@ -235,9 +288,10 @@ export default function BudgetList({
         >
           <ArrowLeft className="w-5 h-5 text-text-secondary" />
         </button>
-        <h1 className="text-xl font-bold text-text-primary" data-heading>
+        <h1 className="text-xl font-bold text-text-primary flex-1" data-heading>
           Category Budgets
         </h1>
+        <HistoryButton onClick={onOpenHistory} />
       </div>
 
       {/* Empty state */}
@@ -287,6 +341,8 @@ export default function BudgetList({
                 onEdit={() => onEdit(budget)}
                 onDelete={() => setPendingDelete(budget)}
                 onConfirm={() => onConfirmBill(budget)}
+                onAdjust={(direction) => onAdjust(budget, direction)}
+                onHistory={() => onOpenItemHistory(budget)}
               />
             ))}
           </div>
@@ -309,6 +365,8 @@ export default function BudgetList({
                 budget={budget}
                 onEdit={() => onEdit(budget)}
                 onDelete={() => setPendingDelete(budget)}
+                onAdjust={(direction) => onAdjust(budget, direction)}
+                onHistory={() => onOpenItemHistory(budget)}
               />
             ))}
           </div>
@@ -338,6 +396,8 @@ export default function BudgetList({
                 budget={budget}
                 onEdit={() => onEdit(budget)}
                 onDelete={() => setPendingDelete(budget)}
+                onAdjust={(direction) => onAdjust(budget, direction)}
+                onHistory={() => onOpenItemHistory(budget)}
               />
             ))}
           </div>

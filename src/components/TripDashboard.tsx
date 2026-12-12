@@ -7,6 +7,7 @@ import ExpenseList from './ExpenseList';
 import Settlement from './Settlement';
 import Analytics from './Analytics';
 import ShareDialog from './ShareDialog';
+import HistoryButton from './ui/HistoryButton';
 import { CURRENCIES, convertToBase, isPrivacyMode } from '../utils/currencies';
 import { generateShareUrl } from '../utils/sharing';
 import { saveReceiptPhoto, deleteReceiptPhoto } from '../db/storage';
@@ -30,6 +31,7 @@ interface TripDashboardProps {
   onEditExpense: (id: string, updates: Partial<Expense>) => void;
   onUpdateTrip: (updates: Partial<Trip>) => void;
   showToast: (message: string, onCommit?: () => void) => string;
+  onOpenHistory: () => void;
 }
 
 interface Tab {
@@ -55,6 +57,7 @@ export default function TripDashboard({
   onEditExpense,
   onUpdateTrip,
   showToast,
+  onOpenHistory,
 }: TripDashboardProps) {
   const [activeTab, setActiveTab] = useState('expenses');
   const [showExpenseForm, setShowExpenseForm] = useState(false);
@@ -139,7 +142,8 @@ export default function TripDashboard({
   return (
     <div className="max-w-2xl mx-auto w-full p-4 sm:p-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
       {/* Share Button */}
-      <div className="flex justify-end mb-4">
+      <div className="flex justify-end items-center gap-2 mb-4">
+        <HistoryButton onClick={onOpenHistory} label="Trip history" />
         <button
           onClick={handleShare}
           className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-text-secondary/60 hover:text-text-primary hover:bg-surface-light/50 border border-border/40 hover:border-border transition-all"

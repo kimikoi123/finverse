@@ -56,5 +56,5 @@ it('on first start after the cursor change, re-pulls from zero and re-sends ever
   expect(api.pullDelta.mock.calls[0]?.[0]).toBe(0);
   const pushedIds = api.pushChanges.mock.calls.flatMap(([changes]) => changes.map((c) => c.entityId));
   expect(pushedIds).toContain('dropped-edit');
-  expect(localStorage.getItem('finverse.syncRepairVersion')).toBe('2');
+  expect(localStorage.getItem('finverse.syncRepairVersion')).toBe('3');
 });

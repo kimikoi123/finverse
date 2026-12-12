@@ -1,4 +1,4 @@
-import { CalendarClock, CalendarRange, BarChart3, Target, Banknote, CreditCard, ChevronRight, Users } from 'lucide-react';
+import { CalendarClock, CalendarRange, BarChart3, Target, Banknote, CreditCard, ChevronRight, Users, History } from 'lucide-react';
 import TripList from './TripList';
 import TripDashboard from './TripDashboard';
 import type { Trip, DeletedTrip, Member, Expense, Transaction, Goal, DebtEntry, Installment, Employee, ExchangeRates, RateSource } from '../types';
@@ -43,6 +43,9 @@ interface PlanTabProps {
   onOpenDebts: () => void;
   onOpenInstallments: () => void;
   onOpenPayroll: () => void;
+  activityCount: number;
+  onOpenActivity: () => void;
+  onOpenTripHistory: (trip: Trip) => void;
   showToast: (message: string, onCommit?: () => void) => string;
 }
 
@@ -76,6 +79,9 @@ export default function PlanTab({
   onOpenDebts,
   onOpenInstallments,
   onOpenPayroll,
+  activityCount,
+  onOpenActivity,
+  onOpenTripHistory,
   showToast,
 }: PlanTabProps) {
   if (activeTrip) {
@@ -90,6 +96,7 @@ export default function PlanTab({
         onEditExpense={onEditExpense}
         onUpdateTrip={onUpdateTrip}
         showToast={showToast}
+        onOpenHistory={() => onOpenTripHistory(activeTrip)}
       />
     );
   }
@@ -141,6 +148,12 @@ export default function PlanTab({
       label: 'Payroll',
       desc: employees.length === 0 ? 'Track employee payments' : `${employees.length} employee${employees.length !== 1 ? 's' : ''}`,
       onClick: onOpenPayroll,
+    },
+    {
+      icon: History,
+      label: 'Activity history',
+      desc: activityCount === 0 ? 'Every change you make is logged here' : `${activityCount} action${activityCount !== 1 ? 's' : ''} logged`,
+      onClick: onOpenActivity,
     },
   ];
 

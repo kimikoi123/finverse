@@ -1,9 +1,11 @@
 import { useState } from 'react';
-import { ArrowLeft, Plus, Pencil, Trash2, Link } from 'lucide-react';
+import { ArrowLeft, Plus, Minus, Pencil, Trash2, Link } from 'lucide-react';
 import type { Goal, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { formatDisplayDate } from '../utils/dates';
 import ConfirmDialog from './ui/ConfirmDialog';
+import HistoryButton from './ui/HistoryButton';
+import type { AdjustDirection } from '../utils/activityLog';
 
 interface GoalListProps {
   goals: Goal[];
@@ -11,6 +13,9 @@ interface GoalListProps {
   onAdd: () => void;
   onEdit: (goal: Goal) => void;
   onDelete: (id: string) => void;
+  onAdjust: (goal: Goal, direction: AdjustDirection) => void;
+  onOpenHistory: () => void;
+  onOpenItemHistory: (goal: Goal) => void;
   onBack: () => void;
 }
 
@@ -19,11 +24,15 @@ function GoalCard({
   accounts,
   onEdit,
   onDelete,
+  onAdjust,
+  onHistory,
 }: {
   goal: Goal;
   accounts: Account[];
   onEdit: () => void;
   onDelete: () => void;
+  onAdjust: (direction: AdjustDirection) => void;
+  onHistory: () => void;
 }) {
   const linkedAccount = goal.linkedAccountId
     ? accounts.find((a) => a.id === goal.linkedAccountId)
@@ -35,7 +44,7 @@ function GoalCard({
   const fillWidth = Math.min(percentage, 100);
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3 hover:bg-surface-hover active:scale-[0.98] transition-all">
+    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3 hover:bg-surface-hover transition-all">
       {/* Colored accent bar */}
       <div
         className="w-1 self-stretch rounded-full shrink-0"
@@ -82,10 +91,34 @@ function GoalCard({
             {Math.round(Math.min(percentage, 100))}%
           </p>
         </div>
+
+        {/* Linked goals follow the account balance, so money is moved there. */}
+        {!linkedAccount && (
+          <div className="flex items-center gap-2 mt-3">
+            <button
+              type="button"
+              onClick={() => onAdjust('increase')}
+              className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold bg-success/10 text-success hover:bg-success/20 active:scale-[0.97] transition-all"
+              aria-label={`Add money to ${goal.name}`}
+            >
+              <Plus className="w-3.5 h-3.5" /> Add money
+            </button>
+            <button
+              type="button"
+              onClick={() => onAdjust('decrease')}
+              disabled={goal.savedAmount <= 0}
+              className="flex-1 flex items-center justify-center gap-1 py-2 rounded-xl text-xs font-semibold bg-danger/10 text-danger hover:bg-danger/20 active:scale-[0.97] transition-all disabled:opacity-40 disabled:pointer-events-none"
+              aria-label={`Withdraw from ${goal.name}`}
+            >
+              <Minus className="w-3.5 h-3.5" /> Withdraw
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Action buttons */}
       <div className="flex items-center gap-1 shrink-0">
+        <HistoryButton variant="icon" onClick={onHistory} label={`${goal.name} history`} />
         <button
           type="button"
           onClick={onEdit}
@@ -113,6 +146,9 @@ export default function GoalList({
   onAdd,
   onEdit,
   onDelete,
+  onAdjust,
+  onOpenHistory,
+  onOpenItemHistory,
   onBack,
 }: GoalListProps) {
   const [pendingDelete, setPendingDelete] = useState<Goal | null>(null);
@@ -136,6 +172,7 @@ export default function GoalList({
         >
           Personal Goals
         </h1>
+        <HistoryButton onClick={onOpenHistory} />
         <button
           type="button"
           onClick={onAdd}
@@ -167,6 +204,8 @@ export default function GoalList({
               accounts={accounts}
               onEdit={() => onEdit(goal)}
               onDelete={() => setPendingDelete(goal)}
+              onAdjust={(direction) => onAdjust(goal, direction)}
+              onHistory={() => onOpenItemHistory(goal)}
             />
           ))}
         </div>

@@ -5,11 +5,13 @@ import { formatCurrency } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { getNextRecurringDate, formatRecurringLabel } from '../utils/forecast';
 import ConfirmDialog from './ui/ConfirmDialog';
+import HistoryButton from './ui/HistoryButton';
 
 interface PlannedPaymentsProps {
   transactions: Transaction[];
   onEdit: (txn: Transaction) => void;
   onDelete: (id: string) => void;
+  onOpenHistory: () => void;
   onBack: () => void;
 }
 
@@ -46,6 +48,7 @@ export default function PlannedPayments({
   transactions,
   onEdit,
   onDelete,
+  onOpenHistory,
   onBack,
 }: PlannedPaymentsProps) {
   const [activeFilter, setActiveFilter] = useState<FilterValue>('all');
@@ -94,7 +97,7 @@ export default function PlannedPayments({
         >
           <ArrowLeft size={18} className="text-text-primary" />
         </button>
-        <div>
+        <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold text-text-primary" data-heading>
             Planned Payments
           </h1>
@@ -102,6 +105,7 @@ export default function PlannedPayments({
             Recurring and upcoming scheduled transactions
           </p>
         </div>
+        <HistoryButton onClick={onOpenHistory} />
       </div>
 
       {/* Empty state */}

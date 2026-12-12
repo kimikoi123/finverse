@@ -1,7 +1,7 @@
 import { db } from './database';
 import { hasIdentity } from '../sync/deviceIdentity';
 import { fetchPrivateBlobAsObjectUrl } from '../sync/syncApi';
-import type { Trip, TripState, DeletedTrip, ExchangeRates, Transaction, UserPreferences, Account, Budget, Goal, DebtEntry, DebtPayment, Installment, Employee, Advance, Rule, SyncEntityType } from '../types';
+import type { Trip, TripState, DeletedTrip, ExchangeRates, Transaction, UserPreferences, Account, Budget, Goal, DebtEntry, DebtPayment, Installment, Employee, Advance, Rule, ActivityEntry, SyncEntityType } from '../types';
 
 // Sync helpers: every write goes through these so `updatedAt` is always stamped
 // and deletes become tombstones instead of hard removals. The sync engine relies
@@ -511,4 +511,15 @@ export async function updateRule(id: string, updates: Partial<Rule>): Promise<vo
 export async function deleteRule(id: string): Promise<void> {
   await db.rules.update(id, tombstoneUpdate());
   await enqueuePush('rule', id);
+}
+
+// Activity log (append-only). Entries are written once and never edited, so
+// there is no update path. Newest first.
+export async function loadActivityLog(): Promise<ActivityEntry[]> {
+  const all = await db.activityLog.orderBy('createdAt').reverse().toArray();
+  return all.filter((e) => !e.deletedAt);
+}
+export async function addActivityEntry(entry: ActivityEntry): Promise<void> {
+  await db.activityLog.put(stampWrite(entry));
+  await enqueuePush('activity', entry.id);
 }

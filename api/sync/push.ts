@@ -31,6 +31,7 @@ const ALLOWED_TYPES = new Set([
   'employee',
   'advance',
   'rule',
+  'activity',
 ]);
 
 const MAX_BATCH = 1000;

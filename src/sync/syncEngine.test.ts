@@ -13,7 +13,7 @@ vi.mock('./syncApi', async (importOriginal) => ({
 }));
 
 import { db } from '../db/database';
-import { addTransaction, updateTransaction } from '../db/storage';
+import { addActivityEntry, addTransaction, loadActivityLog, updateTransaction } from '../db/storage';
 import { getPullCursor, setPullCursor } from './deviceIdentity';
 import { syncNow } from './syncEngine';
 import type { Transaction } from '../types';
@@ -130,5 +130,50 @@ describe('pull', () => {
 
     expect(getPullCursor()).toBe(7);
     expect(await db.transactions.get('r1')).toBeUndefined();
+  });
+});
+
+describe('activity log', () => {
+  it('pushes a logged action and applies one pulled from another device', async () => {
+    await addActivityEntry({
+      id: 'local-1',
+      feature: 'budget',
+      action: 'increased',
+      entityId: 'b1',
+      entityName: 'Groceries',
+      amount: 500,
+      currency: 'PHP',
+      changes: [{ label: 'Monthly limit', kind: 'money', from: 5000, to: 5500 }],
+      createdAt: '2026-12-11T08:00:00.000Z',
+    });
+    api.pullDelta.mockResolvedValueOnce({
+      entities: [{
+        entityType: 'activity',
+        entityId: 'remote-1',
+        data: {
+          feature: 'debt',
+          action: 'paid',
+          entityId: 'd1',
+          entityName: 'Ana',
+          amount: 200,
+          currency: 'PHP',
+          createdAt: '2026-12-10T08:00:00.000Z',
+        },
+        updatedAt: 5,
+      }],
+      serverTime: 0,
+      hasMore: false,
+      nextCursor: 1,
+    });
+
+    await syncNow();
+
+    const pushed = api.pushChanges.mock.calls.flatMap(([changes]) => changes);
+    expect(pushed).toHaveLength(1);
+    expect(pushed[0]).toMatchObject({ entityType: 'activity', entityId: 'local-1' });
+    expect(pushed[0]!.data).not.toHaveProperty('id');
+    expect(pushed[0]!.data).toMatchObject({ feature: 'budget', amount: 500 });
+    expect((await loadActivityLog()).map((e) => e.id)).toEqual(['local-1', 'remote-1']);
+    expect(await queued()).toEqual([]);
   });
 });

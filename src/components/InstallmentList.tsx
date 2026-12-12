@@ -4,6 +4,7 @@ import type { Installment, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { parseISODateLocal } from '../utils/dates';
 import ConfirmDialog from './ui/ConfirmDialog';
+import HistoryButton from './ui/HistoryButton';
 
 interface InstallmentListProps {
   installments: Installment[];
@@ -12,6 +13,8 @@ interface InstallmentListProps {
   onEdit: (inst: Installment) => void;
   onDelete: (id: string) => void;
   onMarkPaid: (id: string) => void;
+  onOpenHistory: () => void;
+  onOpenItemHistory: (inst: Installment) => void;
   onBack: () => void;
 }
 
@@ -36,12 +39,14 @@ function InstallmentCard({
   onEdit,
   onDelete,
   onMarkPaid,
+  onHistory,
 }: {
   inst: Installment;
   accounts: Account[];
   onEdit: () => void;
   onDelete: () => void;
   onMarkPaid: () => void;
+  onHistory: () => void;
 }) {
   const isCompleted = inst.paidMonths >= inst.totalMonths;
   const progressPercent = Math.min(
@@ -54,7 +59,7 @@ function InstallmentCard({
     : undefined;
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 hover:bg-surface-hover active:scale-[0.98] transition-all">
+    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 hover:bg-surface-hover transition-all">
       {/* Top row: name + completed badge */}
       <div className="flex items-start justify-between gap-2 mb-1">
         <p className="text-sm font-semibold text-text-primary truncate">
@@ -119,6 +124,7 @@ function InstallmentCard({
             Mark Paid
           </button>
         )}
+        <HistoryButton variant="icon" onClick={onHistory} label={`${inst.itemName} history`} />
         <button
           type="button"
           onClick={onEdit}
@@ -147,6 +153,8 @@ export default function InstallmentList({
   onEdit,
   onDelete,
   onMarkPaid,
+  onOpenHistory,
+  onOpenItemHistory,
   onBack,
 }: InstallmentListProps) {
   const [pendingDelete, setPendingDelete] = useState<Installment | null>(null);
@@ -166,6 +174,7 @@ export default function InstallmentList({
         <h1 className="text-xl font-bold text-text-primary flex-1" data-heading>
           Installments
         </h1>
+        <HistoryButton onClick={onOpenHistory} />
         <button
           type="button"
           onClick={onAdd}
@@ -197,6 +206,7 @@ export default function InstallmentList({
               onEdit={() => onEdit(inst)}
               onDelete={() => setPendingDelete(inst)}
               onMarkPaid={() => onMarkPaid(inst.id)}
+              onHistory={() => onOpenItemHistory(inst)}
             />
           ))}
         </div>

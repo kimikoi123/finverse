@@ -1,7 +1,7 @@
 import { enableSync, resetBrowserState } from '../test/browserEnv';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './database';
-import { addTransactionIfAbsent, deleteTransaction, saveTripChanges } from './storage';
+import { addActivityEntry, addTransactionIfAbsent, deleteTransaction, loadActivityLog, saveTripChanges } from './storage';
 import type { Transaction, Trip } from '../types';
 
 function trip(id: string): Trip {
@@ -111,5 +111,41 @@ describe('addTransactionIfAbsent', () => {
     expect(await addTransactionIfAbsent(bill)).toBe(false);
     expect((await db.transactions.get(bill.id))!.deletedAt).toBeTypeOf('number');
     expect(await queuedIds()).toEqual([]);
+  });
+});
+
+describe('activity log', () => {
+  const entry = (id: string, createdAt: string) => ({
+    id,
+    feature: 'budget' as const,
+    action: 'increased' as const,
+    entityId: 'b1',
+    entityName: 'Groceries',
+    amount: 500,
+    currency: 'PHP',
+    createdAt,
+  });
+
+  it('stores entries newest first and queues them for sync', async () => {
+    await addActivityEntry(entry('old', '2026-12-01T08:00:00.000Z'));
+    await addActivityEntry(entry('new', '2026-12-11T08:00:00.000Z'));
+
+    expect((await loadActivityLog()).map((e) => e.id)).toEqual(['new', 'old']);
+    expect((await db.activityLog.get('new'))!.updatedAt).toBeTypeOf('number');
+    expect(await queuedIds()).toEqual(['activity:new', 'activity:old']);
+  });
+
+  it('hides tombstoned entries', async () => {
+    await addActivityEntry(entry('gone', '2026-12-01T08:00:00.000Z'));
+    await db.activityLog.update('gone', { deletedAt: Date.now() });
+
+    expect(await loadActivityLog()).toEqual([]);
+  });
+
+  it('collapses an entry logged twice under the same id', async () => {
+    await addActivityEntry(entry('activity-bill-b1-2026-12', '2026-12-11T08:00:00.000Z'));
+    await addActivityEntry(entry('activity-bill-b1-2026-12', '2026-12-11T08:00:01.000Z'));
+
+    expect(await loadActivityLog()).toHaveLength(1);
   });
 });

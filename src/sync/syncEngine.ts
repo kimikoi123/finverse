@@ -64,7 +64,7 @@ export function whenInitialSyncSettled(timeoutMs = 30_000): Promise<void> {
 // when the device's stored marker is below N. Bump SYNC_REPAIR_TARGET
 // monotonically; never reuse a version number.
 const SYNC_REPAIR_KEY = 'finverse.syncRepairVersion';
-const SYNC_REPAIR_TARGET = 2;
+const SYNC_REPAIR_TARGET = 3;
 
 async function runSyncRepairs(): Promise<void> {
   const raw = localStorage.getItem(SYNC_REPAIR_KEY);
@@ -97,6 +97,17 @@ async function runSyncRepairs(): Promise<void> {
     if (hasIdentity()) {
       setPullCursor(0);
       await enqueueAllLocalRows();
+    }
+  }
+
+  // v3: the Plan activity log added the 'activity' entity type. A device
+  // still on older code drops those rows on pull ("unknown entityType") yet
+  // advances its cursor past them, so they would never arrive after it
+  // updates. Re-pull from zero once (LWW keeps newer local rows). No
+  // re-enqueue needed: nothing was dropped on the push side.
+  if (at < 3) {
+    if (hasIdentity()) {
+      setPullCursor(0);
     }
   }
 
@@ -418,6 +429,8 @@ async function fetchRow(entityType: SyncEntityType, entityId: string): Promise<R
         return db.advances;
       case 'rule':
         return db.rules;
+      case 'activity':
+        return db.activityLog;
       case 'receipt':
         return db.receiptPhotos;
     }
@@ -481,6 +494,7 @@ async function enqueueAllLocalRows(): Promise<void> {
     ...toQueueEntries('employee', await db.employees.toArray()),
     ...toQueueEntries('advance', await db.advances.toArray()),
     ...toQueueEntries('rule', await db.rules.toArray()),
+    ...toQueueEntries('activity', await db.activityLog.toArray()),
     ...receiptEntries,
   ];
 
