@@ -10,11 +10,11 @@ interface TripListProps {
   deletedTrips: DeletedTrip[];
   onSelect: (id: string | null) => void;
   onCreate: (name: string, currency?: string) => Trip;
-  onDelete: (id: string) => void;
+  onDelete: (id: string) => (() => void) | undefined; // returns the Undo
   onRestore: (id: string) => void;
   onPermanentlyDelete: (id: string) => void;
   onEmptyTrash: () => void;
-  showToast: (message: string, onCommit?: () => void) => string;
+  showToast: (message: string, onUndo?: () => void) => string;
 }
 
 function timeAgo(dateStr: string): string {
@@ -43,23 +43,12 @@ export default function TripList({
   const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('PHP');
-  const [pendingDeletes, setPendingDeletes] = useState<Set<string>>(new Set());
   const [showDeleted, setShowDeleted] = useState(false);
 
+  // Deletes at once; the toast's Undo brings the trip back.
   const handleDelete = (trip: Trip) => {
-    setPendingDeletes((prev) => new Set(prev).add(trip.id));
-
-    showToast(`"${trip.name}" deleted`, () => {
-      onDelete(trip.id);
-    });
-
-    setTimeout(() => {
-      setPendingDeletes((prev) => {
-        const next = new Set(prev);
-        next.delete(trip.id);
-        return next;
-      });
-    }, 5500);
+    const undo = onDelete(trip.id);
+    if (undo) showToast(`"${trip.name}" deleted`, undo);
   };
 
   const handleCreate = (e: React.FormEvent) => {
@@ -70,8 +59,6 @@ export default function TripList({
     setCurrency('PHP');
     setShowForm(false);
   };
-
-  const activeTrips = trips.filter((t) => !pendingDeletes.has(t.id));
 
   return (
     <div className="max-w-2xl mx-auto w-full p-4 sm:p-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
@@ -146,7 +133,7 @@ export default function TripList({
         </div>
       ) : (
         <>
-          {activeTrips.length === 0 && deletedTrips.length > 0 && (
+          {trips.length === 0 && deletedTrips.length > 0 && (
             <div className="text-center py-16 animate-fade-in">
               <div className="w-20 h-20 rounded-2xl bg-gradient-to-br from-primary/6 to-surface-light border border-dashed border-border/40 flex items-center justify-center mx-auto mb-4">
                 <Receipt size={28} className="text-text-secondary/40" />
@@ -156,7 +143,7 @@ export default function TripList({
             </div>
           )}
           <div className="space-y-2.5">
-            {activeTrips.map((trip, index) => (
+            {trips.map((trip, index) => (
               <div
                 key={trip.id}
                 className="bg-surface rounded-2xl border border-border hover:bg-surface-light/30 transition-all cursor-pointer group animate-fade-in"

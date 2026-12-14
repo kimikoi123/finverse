@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import type { Installment } from '../types';
-import { loadInstallments, addInstallment as dbAdd, updateInstallment as dbUpdate, deleteInstallment as dbDelete } from '../db/storage';
+import { loadInstallments, addInstallment as dbAdd, updateInstallment as dbUpdate, deleteInstallment as dbDelete, restoreInstallment as dbRestore } from '../db/storage';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
 
 export function useInstallments() {
@@ -33,5 +33,11 @@ export function useInstallments() {
     setInstallments((prev) => prev.filter((i) => i.id !== id));
   }, []);
 
-  return { installments, loading, addInstallment, editInstallment, removeInstallment };
+  // Undo of a delete.
+  const restoreInstallment = useCallback(async (id: string) => {
+    await dbRestore(id);
+    await refresh();
+  }, [refresh]);
+
+  return { installments, loading, addInstallment, editInstallment, removeInstallment, restoreInstallment };
 }

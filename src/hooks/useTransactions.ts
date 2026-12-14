@@ -6,6 +6,7 @@ import {
   addTransactionsBulk as dbAddTransactionsBulk,
   getTransactions,
   deleteTransaction as dbDeleteTransaction,
+  restoreTransaction as dbRestoreTransaction,
   updateTransaction as dbUpdateTransaction,
 } from '../db/storage';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
@@ -63,6 +64,13 @@ export function useTransactions() {
     setTransactions((prev) => prev.filter((t) => t.id !== id));
   }, []);
 
+  // Undo of a delete. Reloads rather than re-inserting so the item lands back
+  // in its sorted place.
+  const restoreTransaction = useCallback(async (id: string) => {
+    await dbRestoreTransaction(id);
+    await refresh();
+  }, [refresh]);
+
   const editTransaction = useCallback(async (id: string, updates: Partial<Transaction>) => {
     await dbUpdateTransaction(id, updates);
     setTransactions((prev) =>
@@ -70,5 +78,5 @@ export function useTransactions() {
     );
   }, []);
 
-  return { transactions, loading, addTransaction, addTransactionIfAbsent, addTransactions, removeTransaction, editTransaction };
+  return { transactions, loading, addTransaction, addTransactionIfAbsent, addTransactions, removeTransaction, restoreTransaction, editTransaction };
 }

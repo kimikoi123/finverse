@@ -9,16 +9,15 @@ interface ExpenseListProps {
   expenses: Expense[];
   members: Member[];
   customCategories?: string[];
-  onRemove: (id: string) => void;
+  onRemove: (id: string) => (() => void) | undefined; // returns the Undo
   onEdit: (expense: Expense) => void;
   onQuickEdit: (id: string, updates: Partial<Expense>) => void;
-  showToast: (message: string, onCommit?: () => void) => string;
+  showToast: (message: string, onUndo?: () => void) => string;
 }
 
 export default function ExpenseList({ expenses, members, customCategories, onRemove, onEdit, onQuickEdit, showToast }: ExpenseListProps) {
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
-  const [pendingDeletes, setPendingDeletes] = useState<Set<string>>(new Set());
   const [openPaidByDropdown, setOpenPaidByDropdown] = useState<string | null>(null);
   const [receiptPhotos, setReceiptPhotos] = useState<Map<string, string>>(new Map());
   const [viewingReceipt, setViewingReceipt] = useState<string | null>(null);
@@ -49,23 +48,13 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
 
   const getMemberName = (id: string) => members.find((m) => m.id === id)?.name ?? 'Unknown';
 
+  // Deletes at once; the toast's Undo brings the expense back.
   const handleRemove = (expense: Expense) => {
-    setPendingDeletes((prev) => new Set(prev).add(expense.id));
-
-    showToast(`"${expense.description}" deleted`, () => {
-      onRemove(expense.id);
-    });
-
-    setTimeout(() => {
-      setPendingDeletes((prev) => {
-        const next = new Set(prev);
-        next.delete(expense.id);
-        return next;
-      });
-    }, 5500);
+    const undo = onRemove(expense.id);
+    if (undo) showToast(`"${expense.description}" deleted`, undo);
   };
 
-  const visibleExpenses = expenses.filter((e) => !pendingDeletes.has(e.id) && !e.isSettlement);
+  const visibleExpenses = expenses.filter((e) => !e.isSettlement);
 
   const filteredExpenses = useMemo(() => {
     let result = visibleExpenses;

@@ -1,8 +1,12 @@
 import { enableSync, resetBrowserState } from '../test/browserEnv';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from './database';
-import { addActivityEntry, addTransactionIfAbsent, deleteTransaction, loadActivityLog, saveTripChanges } from './storage';
-import type { Transaction, Trip } from '../types';
+import {
+  addActivityEntry, addBudget, addTransaction, addTransactionIfAbsent, deleteBudget, deleteReceiptPhoto, deleteTransaction,
+  getReceiptPhoto, getTransactions, loadActivityLog, loadBudgets, restoreBudget, restoreTransaction, retractActivityEntry,
+  saveReceiptPhoto, saveTripChanges,
+} from './storage';
+import type { Budget, Transaction, Trip } from '../types';
 
 function trip(id: string): Trip {
   return { id, name: id, baseCurrency: 'PHP', members: [], expenses: [], createdAt: '2026-10-01T00:00:00.000Z' };
@@ -147,5 +151,80 @@ describe('activity log', () => {
     await addActivityEntry(entry('activity-bill-b1-2026-12', '2026-12-11T08:00:01.000Z'));
 
     expect(await loadActivityLog()).toHaveLength(1);
+  });
+});
+
+describe('undo of a delete', () => {
+  const txn: Transaction = {
+    id: 't1',
+    type: 'expense',
+    amount: 120,
+    currency: 'PHP',
+    category: 'food',
+    description: 'Lunch',
+    date: '2026-12-10',
+    createdAt: '2026-12-10T04:00:00.000Z',
+  };
+
+  it('brings a deleted transaction back, stamped newer than the delete and queued', async () => {
+    await addTransaction(txn);
+    await deleteTransaction(txn.id);
+    const deletedStamp = (await db.transactions.get(txn.id))!.updatedAt!;
+    expect(await getTransactions()).toEqual([]);
+    await db.pendingPushes.clear();
+    await tick();
+
+    await restoreTransaction(txn.id);
+
+    const row = (await db.transactions.get(txn.id))!;
+    expect('deletedAt' in row).toBe(false);
+    expect(row.updatedAt).toBeGreaterThan(deletedStamp);
+    expect((await getTransactions()).map((t) => t.id)).toEqual([txn.id]);
+    expect(await queuedIds()).toEqual([`transaction:${txn.id}`]);
+  });
+
+  it('brings a deleted budget back unchanged', async () => {
+    const budget: Budget = {
+      id: 'b1', name: 'Groceries', type: 'category', categoryKey: 'food', monthlyLimit: 5000, currency: 'PHP', icon: 'cart', color: '#10b981',
+      createdAt: '2026-12-01T00:00:00.000Z',
+    };
+    await addBudget(budget);
+    await deleteBudget(budget.id);
+    expect(await loadBudgets()).toEqual([]);
+
+    await restoreBudget(budget.id);
+
+    const [restored] = await loadBudgets();
+    expect(restored).toMatchObject(budget);
+  });
+
+  it('puts a deleted receipt back, local copy included', async () => {
+    await saveReceiptPhoto('e1', 'data:image/jpeg;base64,AAAA');
+    const undo = await deleteReceiptPhoto('e1');
+    expect(await getReceiptPhoto('e1')).toBeUndefined();
+    expect((await db.receiptPhotos.get('e1'))!.localBase64).toBeUndefined();
+    await db.pendingPushes.clear();
+
+    await undo!();
+
+    expect(await getReceiptPhoto('e1')).toBe('data:image/jpeg;base64,AAAA');
+    expect(await queuedIds()).toEqual(['receipt:e1']);
+  });
+
+  it('has nothing to undo when the expense had no receipt', async () => {
+    expect(await deleteReceiptPhoto('no-receipt')).toBeUndefined();
+  });
+
+  it('retracts the delete\'s history entry', async () => {
+    await addActivityEntry({
+      id: 'log-1', feature: 'budget', action: 'deleted', entityId: 'b1', entityName: 'Groceries',
+      createdAt: '2026-12-12T08:00:00.000Z',
+    });
+    await db.pendingPushes.clear();
+
+    await retractActivityEntry('log-1');
+
+    expect(await loadActivityLog()).toEqual([]);
+    expect(await queuedIds()).toEqual(['activity:log-1']);
   });
 });

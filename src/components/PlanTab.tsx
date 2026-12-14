@@ -26,14 +26,14 @@ interface PlanTabProps {
   employees: Employee[];
   onSelectTrip: (id: string | null) => void;
   onCreateTrip: (name: string, currency?: string) => Trip;
-  onDeleteTrip: (id: string) => void;
+  onDeleteTrip: (id: string) => (() => void) | undefined; // returns the Undo
   onRestoreTrip: (id: string) => void;
   onPermanentlyDeleteTrip: (id: string) => void;
   onEmptyTrash: () => void;
   onAddMember: (name: string) => Member | undefined;
-  onRemoveMember: (id: string) => boolean | undefined;
+  onRemoveMember: (id: string) => (() => void) | undefined; // returns the Undo
   onAddExpense: (expense: Omit<Expense, 'id' | 'createdAt'>) => Expense | undefined;
-  onRemoveExpense: (id: string) => void;
+  onRemoveExpense: (id: string) => (() => void) | undefined; // returns the Undo
   onEditExpense: (id: string, updates: Partial<Expense>) => void;
   onUpdateTrip: (updates: Partial<Trip>) => void;
   onOpenCashflow: () => void;
@@ -46,7 +46,7 @@ interface PlanTabProps {
   activityCount: number;
   onOpenActivity: () => void;
   onOpenTripHistory: (trip: Trip) => void;
-  showToast: (message: string, onCommit?: () => void) => string;
+  showToast: (message: string, onUndo?: () => void) => string;
 }
 
 export default function PlanTab({

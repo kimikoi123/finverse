@@ -25,12 +25,13 @@ interface TripDashboardProps {
   trip: Trip;
   exchangeRates: ExchangeRateState;
   onAddMember: (name: string) => Member | undefined;
-  onRemoveMember: (id: string) => boolean | undefined;
+  // Removes return their Undo (undefined if nothing was removed).
+  onRemoveMember: (id: string) => (() => void) | undefined;
   onAddExpense: (expense: Omit<Expense, 'id' | 'createdAt'>) => Expense | undefined;
-  onRemoveExpense: (id: string) => void;
+  onRemoveExpense: (id: string) => (() => void) | undefined;
   onEditExpense: (id: string, updates: Partial<Expense>) => void;
   onUpdateTrip: (updates: Partial<Trip>) => void;
-  showToast: (message: string, onCommit?: () => void) => string;
+  showToast: (message: string, onUndo?: () => void) => string;
   onOpenHistory: () => void;
 }
 
@@ -115,9 +116,19 @@ export default function TripDashboard({
     }
   };
 
+  // The expense's receipt goes with it, and comes back with it on Undo.
   const handleRemoveExpense = (id: string) => {
-    onRemoveExpense(id);
-    deleteReceiptPhoto(id);
+    const undoRemove = onRemoveExpense(id);
+    const receiptDeleted = deleteReceiptPhoto(id);
+    if (!undoRemove) return undefined;
+    // Receipt first: the expense list loads receipts when the expense
+    // reappears, so it must already be back by then.
+    return () => {
+      void receiptDeleted
+        .then((restoreReceipt) => restoreReceipt?.())
+        .catch((err: unknown) => console.error('Failed to restore receipt:', err))
+        .then(undoRemove);
+    };
   };
 
   const handleAddCategory = (name: string) => {

@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react';
+import { useState, useCallback, useEffect, useRef } from 'react';
 import { generateId } from '../utils/helpers';
 import type { Trip, TripState, DeletedTrip, Member, Expense } from '../types';
 import { loadState, saveTripChanges, loadDeletedTrips, addDeletedTrip, removeDeletedTrip, clearAllDeletedTrips } from '../db/storage';
@@ -10,6 +10,14 @@ const INITIAL_STATE: TripState = {
   trips: [],
   activeTripId: null,
 };
+
+// Puts a deleted item back at the position it was deleted from (splice
+// clamps, so it goes last if the list has shrunk since).
+function putBack<T>(list: readonly T[], index: number, item: T): T[] {
+  const next = [...list];
+  next.splice(index, 0, item);
+  return next;
+}
 
 export function useTrip() {
   const [state, setState] = useState<TripState>(INITIAL_STATE);
@@ -48,6 +56,14 @@ export function useTrip() {
 
   useRefreshOnRemote(refresh);
 
+  // Deletes return an Undo, which runs seconds later — after other edits may
+  // have landed. It reads the current state from here, never from the render
+  // that made it, so undoing one delete can't roll back anything else.
+  const latest = useRef({ state, deletedTrips });
+  useEffect(() => {
+    latest.current = { state, deletedTrips };
+  }, [state, deletedTrips]);
+
   // Applies an in-memory state change and persists only what the operation
   // touched — see TripChanges in storage.ts for why that matters for sync.
   const commit = useCallback((newState: TripState, changes: TripChanges) => {
@@ -76,18 +92,33 @@ export function useTrip() {
     return trip;
   }, [state, commit]);
 
-  const deleteTrip = useCallback((tripId: string) => {
-    const trip = state.trips.find((t) => t.id === tripId);
+  // Returns the Undo: it takes the trip back out of Recently deleted, at the
+  // place in the list it was deleted from.
+  const deleteTrip = useCallback((tripId: string): (() => void) | undefined => {
+    const index = state.trips.findIndex((t) => t.id === tripId);
+    const trip = state.trips[index];
     const newTrips = state.trips.filter((t) => t.id !== tripId);
     const activeTripId = state.activeTripId === tripId ? null : state.activeTripId;
     commit({ trips: newTrips, activeTripId }, { remove: [tripId], activeTripId });
-    if (trip) {
-      const deletedAt = new Date().toISOString();
-      setDeletedTrips((prev) => [...prev, { trip, deletedAt }]);
-      addDeletedTrip(trip).catch((err: unknown) => {
-        console.error('Failed to save deleted trip:', err);
+    if (!trip) return undefined;
+    const deletedAt = new Date().toISOString();
+    setDeletedTrips((prev) => [...prev, { trip, deletedAt }]);
+    addDeletedTrip(trip).catch((err: unknown) => {
+      console.error('Failed to save deleted trip:', err);
+    });
+    return () => {
+      const current = latest.current;
+      // Already out of the trash: restored or deleted for good meanwhile.
+      if (!current.deletedTrips.some((d) => d.trip.id === tripId)) return;
+      setDeletedTrips((prev) => prev.filter((d) => d.trip.id !== tripId));
+      removeDeletedTrip(tripId).catch((err: unknown) => {
+        console.error('Failed to remove from deleted trips:', err);
       });
-    }
+      commit(
+        { trips: putBack(current.state.trips, index, trip), activeTripId: current.state.activeTripId },
+        { put: [trip] },
+      );
+    };
   }, [state, commit]);
 
   const restoreTrip = useCallback((tripId: string) => {
@@ -129,6 +160,19 @@ export function useTrip() {
     commit({ ...state, trips: newTrips }, { put: [updated] });
   }, [state, commit]);
 
+  // updateTrip for an Undo: starts from the latest state (see `latest`). The
+  // change returns null to leave the trip as it is; a trip deleted in the
+  // meantime is left alone.
+  const updateLatestTrip = useCallback((tripId: string, change: (trip: Trip) => Partial<Trip> | null) => {
+    const current = latest.current.state;
+    const trip = current.trips.find((t) => t.id === tripId);
+    const updates = trip && change(trip);
+    if (!trip || !updates) return;
+    const updated: Trip = { ...trip, ...updates };
+    const newTrips = current.trips.map((t) => (t.id === tripId ? updated : t));
+    commit({ ...current, trips: newTrips }, { put: [updated] });
+  }, [commit]);
+
   // Member operations
   const addMember = useCallback((name: string): Member | undefined => {
     if (!activeTrip) return;
@@ -138,16 +182,22 @@ export function useTrip() {
     return member;
   }, [activeTrip, updateTrip]);
 
-  const removeMember = useCallback((memberId: string): boolean | undefined => {
+  // Returns the Undo, or undefined if nothing was removed (a member with
+  // expenses can't be).
+  const removeMember = useCallback((memberId: string): (() => void) | undefined => {
     if (!activeTrip) return;
     const hasExpenses = activeTrip.expenses.some(
       (e) => e.paidBy === memberId || e.participants.includes(memberId)
     );
-    if (hasExpenses) return false;
+    if (hasExpenses) return;
+    const index = activeTrip.members.findIndex((m) => m.id === memberId);
+    const member = activeTrip.members[index];
+    if (!member) return;
     const newMembers = activeTrip.members.filter((m) => m.id !== memberId);
     updateTrip(activeTrip.id, { members: newMembers });
-    return true;
-  }, [activeTrip, updateTrip]);
+    return () => updateLatestTrip(activeTrip.id, (trip) =>
+      trip.members.some((m) => m.id === memberId) ? null : { members: putBack(trip.members, index, member) });
+  }, [activeTrip, updateTrip, updateLatestTrip]);
 
   // Expense operations
   const addExpense = useCallback((expense: Omit<Expense, 'id' | 'createdAt'>): Expense | undefined => {
@@ -162,11 +212,17 @@ export function useTrip() {
     return newExpense;
   }, [activeTrip, updateTrip]);
 
-  const removeExpense = useCallback((expenseId: string) => {
+  // Returns the Undo, or undefined if there was no such expense.
+  const removeExpense = useCallback((expenseId: string): (() => void) | undefined => {
     if (!activeTrip) return;
+    const index = activeTrip.expenses.findIndex((e) => e.id === expenseId);
+    const expense = activeTrip.expenses[index];
+    if (!expense) return;
     const newExpenses = activeTrip.expenses.filter((e) => e.id !== expenseId);
     updateTrip(activeTrip.id, { expenses: newExpenses });
-  }, [activeTrip, updateTrip]);
+    return () => updateLatestTrip(activeTrip.id, (trip) =>
+      trip.expenses.some((e) => e.id === expenseId) ? null : { expenses: putBack(trip.expenses, index, expense) });
+  }, [activeTrip, updateTrip, updateLatestTrip]);
 
   const editExpense = useCallback((expenseId: string, updates: Partial<Expense>) => {
     if (!activeTrip) return;

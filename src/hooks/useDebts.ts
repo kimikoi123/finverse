@@ -5,6 +5,7 @@ import {
   addDebt as dbAdd,
   updateDebt as dbUpdate,
   deleteDebt as dbDelete,
+  restoreDebt as dbRestore,
   loadDebtPayments,
   addDebtPayment as dbAddPayment,
   updateDebtPayment as dbUpdatePayment,
@@ -66,6 +67,13 @@ export function useDebts() {
     setPayments((prev) => prev.filter((p) => p.debtId !== id));
   }, []);
 
+  // Undo of a delete. The reload also brings back the debt's payments,
+  // which removeDebt only dropped from memory.
+  const restoreDebt = useCallback(async (id: string) => {
+    await dbRestore(id);
+    await refresh();
+  }, [refresh]);
+
   const paymentsFor = useCallback(
     (debtId: string) => payments.filter((p) => p.debtId === debtId),
     [payments],
@@ -115,6 +123,7 @@ export function useDebts() {
     addDebt,
     editDebt,
     removeDebt,
+    restoreDebt,
     paymentsFor,
     addPayment,
     editPayment,

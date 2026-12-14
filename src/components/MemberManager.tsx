@@ -8,14 +8,14 @@ interface MemberManagerProps {
   members: Member[];
   expenses: Expense[];
   onAdd: (name: string) => Member | undefined;
-  onRemove: (id: string) => boolean | undefined;
-  showToast: (message: string, onCommit?: () => void) => string;
+  // Returns the Undo, or undefined if nothing was removed.
+  onRemove: (id: string) => (() => void) | undefined;
+  showToast: (message: string, onUndo?: () => void) => string;
 }
 
 export default function MemberManager({ members, expenses, onAdd, onRemove, showToast }: MemberManagerProps) {
   const [name, setName] = useState('');
   const [showInput, setShowInput] = useState(false);
-  const [pendingDeletes, setPendingDeletes] = useState<Set<string>>(new Set());
   const [removeError, setRemoveError] = useState<string | null>(null);
   const dismissRemoveError = useCallback(() => setRemoveError(null), []);
 
@@ -35,28 +35,16 @@ export default function MemberManager({ members, expenses, onAdd, onRemove, show
       return;
     }
 
-    setPendingDeletes((prev) => new Set(prev).add(member.id));
-
-    showToast(`"${member.name}" removed`, () => {
-      onRemove(member.id);
-    });
-
-    setTimeout(() => {
-      setPendingDeletes((prev) => {
-        const next = new Set(prev);
-        next.delete(member.id);
-        return next;
-      });
-    }, 5500);
+    // Removes at once; the toast's Undo brings the member back.
+    const undo = onRemove(member.id);
+    if (undo) showToast(`"${member.name}" removed`, undo);
   };
-
-  const visibleMembers = members.filter((m) => !pendingDeletes.has(m.id));
 
   return (
     <div className="bg-surface rounded-2xl border border-border p-4">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest" data-heading>
-          Members ({visibleMembers.length})
+          Members ({members.length})
         </h3>
         <button
           onClick={() => setShowInput(!showInput)}
@@ -88,11 +76,11 @@ export default function MemberManager({ members, expenses, onAdd, onRemove, show
         </form>
       )}
 
-      {visibleMembers.length === 0 ? (
+      {members.length === 0 ? (
         <p className="text-text-secondary/40 text-xs py-3">Add members to start splitting expenses</p>
       ) : (
         <div className="flex flex-wrap gap-2.5">
-          {visibleMembers.map((m) => (
+          {members.map((m) => (
             <div
               key={m.id}
               className="flex items-center gap-2 min-w-0 max-w-full bg-surface-light/50 rounded-full pl-1.5 pr-3 py-1.5 group animate-scale-in ring-1 ring-border/20"

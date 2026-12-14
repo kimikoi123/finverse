@@ -17,7 +17,7 @@ interface ImportStatementSheetProps {
   defaultCurrency: string;
   onImport: (txns: Omit<Transaction, 'id' | 'createdAt'>[]) => Promise<unknown>;
   onClose: () => void;
-  showToast?: (message: string, onCommit?: () => void) => string;
+  showToast?: (message: string, onUndo?: () => void) => string;
 }
 
 type Step = 'source' | 'preview';

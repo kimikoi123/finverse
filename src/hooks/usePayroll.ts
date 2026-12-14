@@ -5,6 +5,7 @@ import {
   addEmployee as dbAddEmployee,
   updateEmployee as dbUpdateEmployee,
   deleteEmployee as dbDeleteEmployee,
+  restoreEmployee as dbRestoreEmployee,
   loadAdvances,
   addAdvance as dbAddAdvance,
   deleteAdvance as dbDeleteAdvance,
@@ -58,6 +59,12 @@ export function usePayroll() {
     await dbDeleteEmployee(id);
     setEmployees((prev) => prev.filter((e) => e.id !== id));
   }, []);
+
+  // Undo of a delete.
+  const restoreEmployee = useCallback(async (id: string) => {
+    await dbRestoreEmployee(id);
+    await refresh();
+  }, [refresh]);
 
   const pendingAdvancesFor = useCallback(
     (employeeId: string) => advances.filter((a) => a.employeeId === employeeId && !a.settled),
@@ -180,6 +187,7 @@ export function usePayroll() {
     addEmployee,
     editEmployee,
     removeEmployee,
+    restoreEmployee,
     addAdvance,
     removeAdvance,
     settlePayday,
