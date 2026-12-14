@@ -824,6 +824,7 @@ function App() {
         amount: expense.amount,
         currency: expense.currency,
         detail: expense.description,
+        ...(expense.notes ? { notes: expense.notes } : {}),
         ...(!expense.isSettlement && payer ? { changes: [{ label: 'Paid by', kind: 'text' as const, from: null, to: payer }] } : {}),
       });
     }

@@ -1,6 +1,7 @@
 import type { Transaction, Account } from '../types';
 import { getFinanceCategoryDef } from './categories';
 import { formatCurrencyRaw } from './currencies';
+import { entryTime } from './dates';
 
 type FilterType = 'all' | 'income' | 'expense';
 
@@ -65,15 +66,17 @@ export function generateCSV(
   defaultCurrency: string,
 ): string {
   const accountMap = new Map(accounts.map((a) => [a.id, a.name]));
-  const header = ['Date', 'Description', 'Category', 'Type', 'Amount', 'Currency', 'Account'];
+  const header = ['Date', 'Time', 'Description', 'Category', 'Type', 'Amount', 'Currency', 'Account', 'Note'];
   const rows = transactions.map((t) => [
     t.date,
+    entryTime(t),
     escapeCSV(t.description),
     escapeCSV(getFinanceCategoryDef(t.category).label),
     t.type === 'income' ? 'Income' : 'Expense',
     t.type === 'expense' ? `-${t.amount.toFixed(2)}` : t.amount.toFixed(2),
     t.currency || defaultCurrency,
     escapeCSV(t.accountId ? (accountMap.get(t.accountId) ?? '') : ''),
+    escapeCSV(t.notes ?? ''),
   ]);
 
   const BOM = '\uFEFF';

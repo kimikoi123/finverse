@@ -45,7 +45,7 @@ export default function PHTaxCalculator({ onBack }: PHTaxCalculatorProps) {
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <div
           className="max-w-2xl mx-auto w-full"
           style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}

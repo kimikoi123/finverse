@@ -242,7 +242,7 @@ export default function CreateBudgetFlow({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {mode === 'category' && (
           <CategoryBudgetForm
             availableCategories={availableCategories}

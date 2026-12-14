@@ -80,7 +80,7 @@ export default function DebtForm({
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {/* Direction toggle */}
         <div className="flex flex-col items-center py-8 px-4">
           <span className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-3">

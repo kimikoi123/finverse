@@ -108,6 +108,39 @@ body::before {
   z-index: 1;
 }
 
+/* Keep the page exactly as wide as the screen. `clip` (unlike `hidden`) does
+   not create a scroll container, so sticky headers keep working. */
+html,
+body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+
+/* Date/time fields carry an intrinsic minimum width on phones and push their
+   row wider than the screen unless they are allowed to shrink. */
+input[type='date'],
+input[type='time'],
+input[type='month'],
+input[type='datetime-local'] {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* iOS only: native date/time fields ignore width constraints and centre their
+   value unless the native appearance is removed. */
+@supports (-webkit-touch-callout: none) {
+  input[type='date'],
+  input[type='time'] {
+    -webkit-appearance: none;
+    appearance: none;
+    min-height: 2.875rem;
+  }
+  input[type='date']::-webkit-date-and-time-value,
+  input[type='time']::-webkit-date-and-time-value {
+    text-align: left;
+  }
+}
+
 h1, h2, h3, [data-heading] {
   font-family: 'DM Sans', system-ui, sans-serif;
   letter-spacing: -0.01em;

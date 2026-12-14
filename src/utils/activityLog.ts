@@ -15,7 +15,7 @@ import type {
 } from '../types';
 import { formatCurrency } from './currencies';
 import { getFinanceCategoryDef, getCategoryLabel } from './categories';
-import { parseISODateLocal } from './dates';
+import { parseISODateLocal, formatTime12 } from './dates';
 
 // What callers hand to `logActivity`: everything but the bookkeeping fields.
 // `id` is optional — pass a deterministic one when two devices could log the
@@ -180,6 +180,8 @@ export function expenseFields(lookupMember: NameLookup, customCategories?: strin
     { key: 'category', label: 'Category', kind: 'text', format: (v) => getCategoryLabel(String(v), customCategories) },
     { key: 'paidBy', label: 'Paid by', kind: 'text', format: (v) => lookupMember(String(v)) ?? 'Removed member' },
     { key: 'date', label: 'Date', kind: 'date' },
+    { key: 'time', label: 'Time', kind: 'text', format: (v) => (v ? formatTime12(String(v)) || null : null) },
+    { key: 'notes', label: 'Note', kind: 'text' },
     { key: 'splitType', label: 'Split', kind: 'text', format: (v) => (v === 'equal' ? 'Equally' : 'Custom amounts') },
     {
       key: 'participants',

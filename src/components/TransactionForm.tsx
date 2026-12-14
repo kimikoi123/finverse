@@ -5,6 +5,7 @@ import { CURRENCIES } from '../utils/currencies';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { parseAmountInput, isKNotation, validateAmountInput, amountErrorMessage } from '../utils/amountParser';
 import { matchRule } from '../utils/rules';
+import { todayISO, nowTimeHHMM, entryTime } from '../utils/dates';
 import { useRules } from '../hooks/useRules';
 import InlineAlert from './ui/InlineAlert';
 import ReceiptScanner from './ReceiptScanner';
@@ -45,6 +46,8 @@ interface TransactionFormProps {
     category: string;
     description: string;
     date: string;
+    time?: string;
+    notes?: string;
     accountId?: string;
     budgetId?: string;
     isRecurring?: boolean;
@@ -77,7 +80,9 @@ export default function TransactionForm({
   const [currency, setCurrency] = useState(editingTransaction?.currency ?? defaultCurrency);
   const [description, setDescription] = useState(editingTransaction?.description ?? quickAddData?.description ?? '');
   const [category, setCategory] = useState(editingTransaction?.category ?? quickAddData?.category ?? categories[0]?.value ?? 'other');
-  const [date, setDate] = useState(editingTransaction?.date ?? (() => new Date().toISOString().split('T')[0] ?? ''));
+  const [date, setDate] = useState(editingTransaction?.date ?? todayISO);
+  const [time, setTime] = useState(() => (editingTransaction ? entryTime(editingTransaction) : nowTimeHHMM()));
+  const [notes, setNotes] = useState(editingTransaction?.notes ?? '');
   const [accountId, setAccountId] = useState<string | undefined>(editingTransaction?.accountId);
   const [budgetId, setBudgetId] = useState<string | undefined>(editingTransaction?.budgetId);
   const [isRecurring, setIsRecurring] = useState(editingTransaction?.isRecurring ?? false);
@@ -137,6 +142,8 @@ export default function TransactionForm({
       category,
       description: description.trim(),
       date,
+      time: time || undefined,
+      notes: notes.trim() || undefined,
       accountId,
       budgetId,
       isRecurring: isRecurring || undefined,
@@ -166,7 +173,7 @@ export default function TransactionForm({
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="max-w-2xl mx-auto w-full">
         {/* Amount section */}
         <div className="flex flex-col items-center py-8 px-4">
@@ -275,17 +282,47 @@ export default function TransactionForm({
             </div>
           </div>
 
-          {/* Date field */}
+          {/* Date & time */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="min-w-0">
+              <label htmlFor="txn-date" className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">
+                Date
+              </label>
+              <input
+                id="txn-date"
+                type="date"
+                value={date}
+                onChange={(e) => setDate(e.target.value)}
+                className="w-full min-w-0 bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
+              />
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="txn-time" className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">
+                Time
+              </label>
+              <input
+                id="txn-time"
+                type="time"
+                value={time}
+                onChange={(e) => setTime(e.target.value)}
+                className="w-full min-w-0 bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
+              />
+            </div>
+          </div>
+
+          {/* Note field */}
           <div>
-            <label className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">
-              Date
+            <label htmlFor="txn-notes" className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">
+              Note (optional)
             </label>
-            <input
-              type="date"
-              value={date}
-              onChange={(e) => setDate(e.target.value)}
-              aria-label="Transaction date"
-              className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
+            <textarea
+              id="txn-notes"
+              rows={2}
+              maxLength={500}
+              placeholder="Anything else worth remembering?"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value)}
+              className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all resize-none"
             />
           </div>
 

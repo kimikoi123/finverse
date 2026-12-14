@@ -40,7 +40,7 @@ export default function EmployeeForm({ onSave, onCancel, editingEmployee, defaul
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="px-4 py-4 space-y-5">
           <div>
             <label className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">Name</label>

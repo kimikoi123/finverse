@@ -74,7 +74,7 @@ export default function PairEntryScreen({ onClose }: Props) {
         <h1 className="text-sm font-semibold text-text-primary">Pair with existing device</h1>
       </header>
 
-      <div className="flex-1 overflow-y-auto px-6 py-6">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden px-6 py-6">
         <div className="max-w-sm mx-auto flex flex-col gap-6">
           <p className="text-xs text-text-secondary leading-relaxed">
             Open <span className="text-text-primary">Settings → Sync → Pair new device</span> on

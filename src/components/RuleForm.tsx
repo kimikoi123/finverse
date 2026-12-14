@@ -84,7 +84,7 @@ export default function RuleForm({ editingRule, accounts, nextPriority, onSave, 
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="px-4 py-6 space-y-6 pb-4 max-w-2xl mx-auto w-full">
           <div>
             <label className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-2 block">

@@ -35,3 +35,46 @@ export function parseISODateLocal(iso: string): Date {
   if (!y || !m || !d) return new Date(NaN);
   return new Date(y, m - 1, d);
 }
+
+// Current local time as "HH:mm" — the value format of <input type="time">.
+export function nowTimeHHMM(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+// "14:05" → "2:05 PM". Returns '' for anything that isn't HH:mm.
+export function formatTime12(time: string): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(time);
+  if (!match) return '';
+  const h = Number(match[1]);
+  const m = Number(match[2]);
+  if (h > 23 || m > 59) return '';
+  return `${h % 12 || 12}:${match[2]} ${h < 12 ? 'AM' : 'PM'}`;
+}
+
+interface TimedEntry {
+  date?: string;
+  time?: string;
+  createdAt: string;
+}
+
+// The "HH:mm" an entry happened at: the time the user set, else the moment it
+// was logged — but only when it was logged on its own date. A backdated entry
+// with no time has no meaningful time of day, so it gets none.
+export function entryTime(entry: TimedEntry): string {
+  if (entry.time) return entry.time;
+  const created = new Date(entry.createdAt);
+  if (Number.isNaN(created.getTime())) return '';
+  if (entry.date && toISO(created) !== entry.date) return '';
+  return `${String(created.getHours()).padStart(2, '0')}:${String(created.getMinutes()).padStart(2, '0')}`;
+}
+
+// "Dec 14, 2026 · 2:05 PM" (time omitted when the entry has none).
+export function formatEntryDateTime(entry: TimedEntry): string {
+  const d = parseISODateLocal(entry.date || entry.createdAt);
+  const dateStr = Number.isNaN(d.getTime())
+    ? (entry.date ?? '')
+    : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const timeStr = formatTime12(entryTime(entry));
+  return timeStr ? `${dateStr} · ${timeStr}` : dateStr;
+}

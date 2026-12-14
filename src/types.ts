@@ -40,6 +40,8 @@ export interface Expense {
   customAmounts: Record<string, number>;
   category: string;
   date?: string;
+  time?: string;  // local "HH:mm"; absent on older expenses
+  notes?: string;
   advancePayments?: Record<string, number>;
   isSettlement?: boolean;
   createdAt: string;
@@ -96,6 +98,8 @@ export interface Transaction {
   category: string;
   description: string;
   date: string; // ISO date "2026-04-06"
+  time?: string; // local "HH:mm"; absent on older transactions
+  notes?: string;
   createdAt: string;
   accountId?: string;
   isRecurring?: boolean;

@@ -4,6 +4,7 @@ import { CURRENCIES } from '../utils/currencies';
 import { getAllCategories, toSlug } from '../utils/categories';
 import { parseAmountInput, validateAmountInput, amountErrorMessage } from '../utils/amountParser';
 import { getReceiptPhoto } from '../db/storage';
+import { todayISO, nowTimeHHMM, entryTime } from '../utils/dates';
 import InlineAlert from './ui/InlineAlert';
 import ReceiptScanner from './ReceiptScanner';
 import type { ScanResult } from './ReceiptScanner';
@@ -36,7 +37,9 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
     () => Object.values(editingExpense?.advancePayments ?? {}).some(v => v > 0)
   );
   const [category, setCategory] = useState(editingExpense?.category ?? 'general');
-  const [date, setDate] = useState(() => editingExpense?.date ?? new Date().toISOString().slice(0, 10));
+  const [date, setDate] = useState(() => editingExpense?.date ?? todayISO());
+  const [time, setTime] = useState(() => (editingExpense ? entryTime(editingExpense) : nowTimeHHMM()));
+  const [notes, setNotes] = useState(editingExpense?.notes ?? '');
   const [validationError, setValidationError] = useState<string | null>(null);
   const [addingCategory, setAddingCategory] = useState(false);
   const [newCategoryName, setNewCategoryName] = useState('');
@@ -148,6 +151,8 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
       participants,
       category,
       date,
+      ...(time ? { time } : {}),
+      ...(notes.trim() ? { notes: notes.trim() } : {}),
       customAmounts: cleanCustom,
       advancePayments: showAdvancePayments ? advancePayments : {},
     };
@@ -282,12 +287,31 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
           </select>
         )}
 
-        <input
-          type="date"
-          value={date}
-          onChange={(e) => setDate(e.target.value)}
-          aria-label="Expense date"
-          className="sm:col-span-2 bg-surface-light/60 border border-border/60 rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
+        <div className="sm:col-span-2 grid grid-cols-2 gap-3 min-w-0">
+          <input
+            type="date"
+            value={date}
+            onChange={(e) => setDate(e.target.value)}
+            aria-label="Expense date"
+            className="w-full min-w-0 bg-surface-light/60 border border-border/60 rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
+          />
+          <input
+            type="time"
+            value={time}
+            onChange={(e) => setTime(e.target.value)}
+            aria-label="Expense time"
+            className="w-full min-w-0 bg-surface-light/60 border border-border/60 rounded-xl px-4 py-3 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
+          />
+        </div>
+
+        <textarea
+          rows={2}
+          maxLength={500}
+          placeholder="Add a note (optional)"
+          value={notes}
+          onChange={(e) => setNotes(e.target.value)}
+          aria-label="Expense note"
+          className="sm:col-span-2 w-full min-w-0 bg-surface-light/60 border border-border/60 rounded-xl px-4 py-3 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 focus:bg-surface-light transition-all resize-none"
         />
       </div>
 

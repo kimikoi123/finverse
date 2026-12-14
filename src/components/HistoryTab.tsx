@@ -3,7 +3,7 @@ import { Search, X, Inbox, Pencil, Trash2, Download, Upload } from 'lucide-react
 import type { Transaction, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
-import { todayISO, yesterdayISO } from '../utils/dates';
+import { todayISO, yesterdayISO, entryTime, formatTime12 } from '../utils/dates';
 import ExportSheet from './ExportSheet';
 import ImportStatementSheet from './ImportStatementSheet';
 
@@ -21,14 +21,12 @@ interface HistoryTabProps {
 type FilterType = 'all' | 'income' | 'expense';
 
 function getDateLabel(dateStr: string, todayStr: string, yesterdayStr: string): string {
-  if (dateStr === todayStr) return 'TODAY';
-  if (dateStr === yesterdayStr) return 'YESTERDAY';
-
   const date = new Date(dateStr + 'T00:00:00');
-  const weekday = date.toLocaleDateString('en-US', { weekday: 'long' });
-  const month = date.toLocaleDateString('en-US', { month: 'long' });
-  const day = date.getDate();
-  return `${weekday}, ${month} ${day}`;
+  if (Number.isNaN(date.getTime())) return dateStr;
+  const short = date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  if (dateStr === todayStr) return `Today · ${short}`;
+  if (dateStr === yesterdayStr) return `Yesterday · ${short}`;
+  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 }
 
 export default function HistoryTab({ transactions, accounts, defaultCurrency, displayName, onEdit, onDelete, onImport, showToast }: HistoryTabProps) {
@@ -48,7 +46,7 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
       if (filter !== 'all' && t.type !== filter) return false;
       if (search.trim() !== '') {
         const query = search.trim().toLowerCase();
-        if (!t.description.toLowerCase().includes(query)) return false;
+        if (!`${t.description} ${t.notes ?? ''}`.toLowerCase().includes(query)) return false;
       }
       return true;
     });
@@ -64,7 +62,10 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
     const dateMap = new Map<string, Transaction[]>();
 
     const sorted = [...filteredTransactions].sort(
-      (a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt),
+      (a, b) =>
+        b.date.localeCompare(a.date) ||
+        entryTime(b).localeCompare(entryTime(a)) ||
+        b.createdAt.localeCompare(a.createdAt),
     );
 
     for (const t of sorted) {
@@ -208,6 +209,7 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
                   const cat = getFinanceCategoryDef(t.category);
                   const isExpense = t.type === 'expense';
                   const isLast = idx === group.transactions.length - 1;
+                  const timeStr = formatTime12(entryTime(t));
 
                   return (
                     <div
@@ -228,9 +230,16 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
                       {/* Description + category */}
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-text-primary truncate">
-                          {t.description}
+                          {t.description || cat.label}
                         </p>
-                        <p className="text-xs text-text-secondary">{cat.label}</p>
+                        <p className="text-xs text-text-secondary truncate">
+                          {timeStr ? `${timeStr} · ${cat.label}` : cat.label}
+                        </p>
+                        {t.notes && (
+                          <p className="text-xs text-text-secondary/80 mt-1 pl-2 border-l-2 border-border break-words whitespace-pre-line">
+                            {t.notes}
+                          </p>
+                        )}
                       </div>
 
                       {/* Amount + actions */}

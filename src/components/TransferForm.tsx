@@ -58,7 +58,7 @@ export default function TransferForm({
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         {/* From account card */}
         <div className="px-4 pt-6">
           <span className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">

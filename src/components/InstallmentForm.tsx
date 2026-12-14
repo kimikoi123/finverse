@@ -103,7 +103,7 @@ export default function InstallmentForm({
       </div>
 
       {/* Scrollable content */}
-      <div className="flex-1 overflow-y-auto">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden">
         <div className="px-4 space-y-6 py-6">
           {/* Item name */}
           <div>

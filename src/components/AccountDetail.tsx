@@ -124,7 +124,7 @@ export default function AccountDetail({
       </div>
 
       {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto pb-8">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden pb-8">
         {/* Account Card Hero */}
         <div
           className="rounded-2xl p-6 mx-4 mt-4"

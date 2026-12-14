@@ -5,6 +5,7 @@ import { formatCurrency, isPrivacyMode } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { getNextRecurringDate } from '../utils/forecast';
 import { getNearestPayday } from '../utils/payday';
+import { formatEntryDateTime } from '../utils/dates';
 import QuickAddBar from './QuickAddBar';
 import SpendingHeatmap from './SpendingHeatmap';
 import type { ParsedTransaction } from '../utils/transactionParser';
@@ -545,7 +546,9 @@ export default function HomeDashboard({
                     <p className="text-sm text-text-primary truncate">
                       {txn.description || catDef.label}
                     </p>
-                    <p className="text-xs text-text-secondary">{catDef.label}</p>
+                    <p className="text-xs text-text-secondary truncate">
+                      {formatEntryDateTime(txn)} · {catDef.label}
+                    </p>
                   </div>
 
                   {/* Amount */}

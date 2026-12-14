@@ -3,6 +3,7 @@ import { Pencil, Trash2, ReceiptText, Calendar, Search, X, Camera } from 'lucide
 import { formatCurrency } from '../utils/currencies';
 import { getAllCategories, getCategoryIcon, getCategoryColor } from '../utils/categories';
 import { getReceiptPhotosForTrip } from '../db/storage';
+import { formatEntryDateTime } from '../utils/dates';
 import type { Expense, Member } from '../types';
 
 interface ExpenseListProps {
@@ -60,7 +61,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
     let result = visibleExpenses;
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      result = result.filter((e) => e.description.toLowerCase().includes(query));
+      result = result.filter((e) => `${e.description} ${e.notes ?? ''}`.toLowerCase().includes(query));
     }
     if (selectedCategory) {
       result = result.filter((e) => e.category === selectedCategory);
@@ -189,7 +190,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                     <div className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-text-secondary/50 min-w-0">
                       <span className="flex items-center gap-0.5 shrink-0">
                         <Calendar size={10} className="-mt-0.5" />
-                        {new Date(expense.date || expense.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
+                        {formatEntryDateTime(expense)}
                       </span>
                       <span className="shrink-0">&middot;</span>
                       <span className="shrink-0 relative" ref={openPaidByDropdown === expense.id ? dropdownRef : undefined}>
@@ -286,6 +287,11 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                       </button>
                     </div>
                   </div>
+                  {expense.notes && (
+                    <p className="text-xs text-text-secondary/80 mt-1.5 pl-2 border-l-2 border-border break-words whitespace-pre-line">
+                      {expense.notes}
+                    </p>
+                  )}
                 </div>
               </div>
             );
