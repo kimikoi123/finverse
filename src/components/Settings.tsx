@@ -4,6 +4,7 @@ import type { UserPreferences, ThemePreference, PaydayConfig, PaydayFrequency } 
 import { CURRENCIES } from '../utils/currencies';
 import SyncSettingsSection from '../features/sync/SyncSettingsSection';
 import CompanionPicker from './CompanionPicker';
+import ReleaseHistory from './ReleaseHistory';
 
 interface SettingsProps {
   preferences: UserPreferences;
@@ -157,6 +158,7 @@ export default function Settings({
           <h2 className="text-lg font-bold mb-3">Your companion</h2>
           <CompanionPicker selected={preferences.companion ?? 'ren'} onSelect={companion => onUpdate({ companion })} />
         </section>
+        <ReleaseHistory />
         {/* Profile Section */}
         <section>
           <h2 className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-2 px-1">
