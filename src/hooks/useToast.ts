@@ -5,6 +5,7 @@ export interface Toast {
   message: string;
   createdAt: number;
   undoable: boolean;
+  reward: boolean;
 }
 
 interface ToastHandle {
@@ -32,12 +33,16 @@ export function useToast() {
   // Pass onUndo to give the toast an Undo button. Deletes take effect at
   // once — the item leaves the screen immediately — and onUndo brings it
   // back. Omit it for plain success/info/error toasts.
-  const showToast = useCallback((message: string, onUndo?: () => void): string => {
+  const showToast = useCallback((message: string, onUndo?: () => void, reward = false): string => {
     const id = `toast-${++nextId}`;
     const now = Date.now();
     const timeoutId = setTimeout(() => dismissToast(id), TOAST_DURATION);
     handlesRef.current.set(id, { onUndo, timeoutId });
-    setToasts((prev) => [...prev, { id, message, createdAt: now, undoable: onUndo !== undefined }]);
+    // Preserve every undo action while keeping routine confirmations compact.
+    setToasts((prev) => [
+      ...prev.filter(t => t.undoable),
+      { id, message, createdAt: now, undoable: onUndo !== undefined, reward },
+    ]);
     return id;
   }, [dismissToast]);
 

@@ -84,7 +84,7 @@ export default function SyncSettingsSection() {
               <div className="min-w-0">
                 <div className="text-sm text-text-primary truncate">{statusLabel}</div>
                 {sync.vaultIdShort && (
-                  <div className="text-[11px] text-text-secondary/60 mt-0.5 font-mono truncate">
+                  <div className="text-[11px] text-text-secondary mt-0.5 font-mono truncate">
                     Vault {sync.vaultIdShort}…
                     {sync.pendingCount > 0 ? ` · ${sync.pendingCount} pending` : ''}
                   </div>
@@ -114,7 +114,7 @@ export default function SyncSettingsSection() {
               >
                 <div>
                   <span className="text-sm text-text-primary">Enable sync on this device</span>
-                  <p className="text-[11px] text-text-secondary/60 mt-0.5">
+                  <p className="text-[11px] text-text-secondary mt-0.5">
                     Creates a private vault. Your data uploads to Finverse cloud.
                   </p>
                 </div>
@@ -126,7 +126,7 @@ export default function SyncSettingsSection() {
               >
                 <div>
                   <span className="text-sm text-text-primary">Pair with existing device</span>
-                  <p className="text-[11px] text-text-secondary/60 mt-0.5">
+                  <p className="text-[11px] text-text-secondary mt-0.5">
                     Already have Finverse on another device? Join its vault.
                   </p>
                 </div>
@@ -152,14 +152,14 @@ export default function SyncSettingsSection() {
               >
                 <div>
                   <span className="text-sm text-text-primary">Pair new device</span>
-                  <p className="text-[11px] text-text-secondary/60 mt-0.5">
+                  <p className="text-[11px] text-text-secondary mt-0.5">
                     Show a QR code for another device to join.
                   </p>
                 </div>
                 <Smartphone size={16} className="text-text-secondary" />
               </button>
               <div className="border-b border-border">
-                <div className="px-4 py-2 text-[11px] text-text-secondary/60 uppercase tracking-wider font-semibold">
+                <div className="px-4 py-2 text-[11px] text-text-secondary uppercase tracking-wider font-semibold">
                   Paired devices
                 </div>
                 <DevicesList refreshKey={devicesRefreshKey} onCountChange={setDeviceCount} />

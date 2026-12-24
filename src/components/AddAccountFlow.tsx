@@ -22,6 +22,7 @@ import LogoBadge from './ui/LogoBadge';
 import { TEMPLATE_GROUPS, getTemplatesByGroup, type AccountTemplate } from '../utils/accountTemplates';
 
 interface AddAccountFlowProps {
+  defaultCurrency: string;
   onSave: (data: Omit<Account, 'id' | 'createdAt' | 'sortOrder'>) => void;
   onCancel: () => void;
   editingAccount?: Account;
@@ -97,6 +98,7 @@ function needsInstitutionStep(category: CategoryChoice): boolean {
 }
 
 export default function AddAccountFlow({
+  defaultCurrency,
   onSave,
   onCancel,
   editingAccount,
@@ -124,7 +126,7 @@ export default function AddAccountFlow({
 
   // Form state
   const [name, setName] = useState(editingAccount?.name ?? '');
-  const [currency, setCurrency] = useState(editingAccount?.currency ?? 'PHP');
+  const [currency, setCurrency] = useState(editingAccount?.currency ?? defaultCurrency);
   const [balance, setBalance] = useState(() =>
     editingAccount ? String(editingAccount.balance) : ''
   );

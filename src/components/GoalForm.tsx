@@ -2,12 +2,14 @@ import { useState, useCallback } from 'react';
 import { X, Check } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { parseAmountInput, isKNotation } from '../utils/amountParser';
+import { CURRENCIES } from '../utils/currencies';
 import { todayISO } from '../utils/dates';
 import InlineAlert from './ui/InlineAlert';
 import type { Goal, Account } from '../types';
 import { ACCOUNT_COLORS } from '../hooks/useAccounts';
 
 interface GoalFormProps {
+  defaultCurrency: string;
   accounts: Account[];
   onSave: (data: Omit<Goal, 'id' | 'createdAt'>) => void;
   onCancel: () => void;
@@ -15,6 +17,7 @@ interface GoalFormProps {
 }
 
 export default function GoalForm({
+  defaultCurrency,
   accounts,
   onSave,
   onCancel,
@@ -38,7 +41,7 @@ export default function GoalForm({
   const [selectedColor, setSelectedColor] = useState(
     () => editingGoal?.color ?? ACCOUNT_COLORS[0] ?? '#2d6a4f'
   );
-  const [currency] = useState(editingGoal?.currency ?? 'PHP');
+  const [currency, setCurrency] = useState(editingGoal?.currency ?? defaultCurrency);
   const [validationError, setValidationError] = useState<string | null>(null);
   const dismissValidation = useCallback(() => setValidationError(null), []);
   const minDeadline = todayISO();
@@ -114,7 +117,7 @@ export default function GoalForm({
 
       {/* Form content */}
       <div className="flex-1 overflow-y-auto">
-        <div className="px-4 py-6 space-y-6 pb-4">
+        <div className="max-w-2xl mx-auto px-4 py-6 space-y-6 pb-4">
           {/* Goal Name */}
           <div>
             <label className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-2 block">
@@ -131,10 +134,24 @@ export default function GoalForm({
             />
           </div>
 
+          {!editingGoal && (
+            <label className="block text-xs font-semibold text-text-secondary">
+              Goal currency
+              <select value={currency} onChange={e => {
+                setCurrency(e.target.value);
+                setLinkedAccountId('');
+              }} className="mt-2 block w-full bg-surface border border-border rounded-xl py-3 px-4 text-text-primary">
+                {Object.entries(CURRENCIES).map(([code, config]) => (
+                  <option key={code} value={code}>{code} — {config.name}</option>
+                ))}
+              </select>
+            </label>
+          )}
+
           {/* Target Amount */}
           <div>
             <label className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-2 block">
-              Target Amount
+              Target Amount ({currency})
             </label>
             <input
               type="text"
@@ -183,12 +200,18 @@ export default function GoalForm({
               className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all appearance-none select-chevron"
             >
               <option value="">None</option>
-              {accounts.map((account) => (
+              {hasLinkedAccount && !accounts.some(account => account.id === linkedAccountId) && (
+                <option disabled value={linkedAccountId}>Account unavailable</option>
+              )}
+              {accounts.filter(account => account.currency === currency || account.id === editingGoal?.linkedAccountId).map((account) => (
                 <option key={account.id} value={account.id}>
-                  {account.name}
+                  {account.name} ({account.currency})
                 </option>
               ))}
             </select>
+            <p className="mt-2 text-xs text-text-secondary">
+              {hasLinkedAccount ? 'Savings progress follows the linked balance.' : 'Only accounts in ' + currency + ' are available.'}
+            </p>
           </div>
 
           {/* Deadline */}
@@ -211,7 +234,7 @@ export default function GoalForm({
             <label className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-3 block">
               Color
             </label>
-            <div className="flex items-center gap-3">
+            <div className="flex flex-wrap items-center gap-3">
               {ACCOUNT_COLORS.map((c) => (
                 <button
                   key={c}
@@ -256,7 +279,7 @@ export default function GoalForm({
           type="button"
           onClick={handleSave}
           disabled={!canSave}
-          className={`w-full rounded-2xl py-3.5 font-semibold text-sm transition-all ${
+          className={`block max-w-2xl mx-auto w-full rounded-2xl py-3.5 font-semibold text-sm transition-all ${
             canSave
               ? 'bg-primary text-white active:opacity-80'
               : 'bg-primary/40 text-white/50 cursor-not-allowed'

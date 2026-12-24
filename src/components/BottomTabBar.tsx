@@ -1,61 +1,31 @@
-import { Home, Wallet, ClipboardList, Clock, Plus } from 'lucide-react';
+import { Home, Wallet, ClipboardList, Clock, Sparkles } from 'lucide-react';
 
-export type TabId = 'home' | 'wallet' | 'plan' | 'history';
+export type TabId = 'home' | 'quests' | 'wallet' | 'plan' | 'history';
 
-interface BottomTabBarProps {
+export interface NavigationProps {
   activeTab: TabId;
   onTabChange: (tab: TabId) => void;
-  onFabClick: () => void;
-  fabOpen: boolean;
+  rewards: number;
 }
 
-const TABS: { id: TabId; label: string; icon: typeof Home }[] = [
+const tabs = [
   { id: 'home', label: 'Home', icon: Home },
+  { id: 'quests', label: 'Quests', icon: Sparkles },
   { id: 'wallet', label: 'Wallet', icon: Wallet },
   { id: 'plan', label: 'Plan', icon: ClipboardList },
   { id: 'history', label: 'History', icon: Clock },
-];
+] as const;
 
-export default function BottomTabBar({ activeTab, onTabChange, onFabClick, fabOpen }: BottomTabBarProps) {
+export default function BottomTabBar({ activeTab, onTabChange, rewards }: NavigationProps) {
   return (
-    <nav
-      className="fixed bottom-0 left-0 right-0 z-40 bg-surface border-t border-border shadow-[0_-1px_3px_rgba(0,0,0,0.1)]"
-      style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
-    >
-      <div className="max-w-2xl mx-auto flex items-center px-2">
-        <div className="flex flex-1 justify-around items-center" role="tablist">
-          {TABS.map(({ id, label, icon: Icon }) => {
-            const isActive = activeTab === id;
-            return (
-              <button
-                key={id}
-                onClick={() => onTabChange(id)}
-                aria-label={label}
-                aria-selected={isActive}
-                role="tab"
-                className={`flex flex-col items-center gap-0.5 py-2.5 px-3 min-w-[56px] min-h-[44px] transition-colors ${
-                  isActive ? 'text-primary' : 'text-text-secondary'
-                }`}
-              >
-                <Icon size={20} strokeWidth={isActive ? 2.2 : 1.8} />
-                <span className="text-[10px] font-medium leading-tight">{label}</span>
-                {isActive && <div className="w-1 h-1 rounded-full bg-primary mt-0.5" />}
-              </button>
-            );
-          })}
-        </div>
-        <button
-          onClick={onFabClick}
-          aria-label={fabOpen ? 'Close menu' : 'Add new'}
-          className="ml-2 mr-1 w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center shadow-layered-md shadow-glow-primary transition-transform active:scale-95"
-        >
-          <Plus
-            size={24}
-            strokeWidth={2.5}
-            className={`transition-transform duration-200 ${fabOpen ? 'rotate-45' : ''}`}
-          />
+    <nav className="tabs" aria-label="Main">
+      {tabs.map(({ id, label, icon: Icon }) => (
+        <button key={id} onClick={() => onTabChange(id)} aria-current={activeTab === id ? 'page' : undefined}>
+          <Icon size={19} />
+          {label}
+          {id === 'quests' && rewards > 0 && <i aria-hidden="true" title={rewards + ' rewards available'} />}
         </button>
-      </div>
+      ))}
     </nav>
   );
 }

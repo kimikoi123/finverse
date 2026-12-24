@@ -3,6 +3,7 @@ import { Sun, Moon, Monitor, Download, Upload, EyeOff, Calculator, ChevronRight,
 import type { UserPreferences, ThemePreference, PaydayConfig, PaydayFrequency } from '../types';
 import { CURRENCIES } from '../utils/currencies';
 import SyncSettingsSection from '../features/sync/SyncSettingsSection';
+import CompanionPicker from './CompanionPicker';
 
 interface SettingsProps {
   preferences: UserPreferences;
@@ -152,6 +153,10 @@ export default function Settings({
   return (
     <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
       <div className="flex flex-col gap-6">
+        <section>
+          <h2 className="text-lg font-bold mb-3">Your companion</h2>
+          <CompanionPicker selected={preferences.companion ?? 'ren'} onSelect={companion => onUpdate({ companion })} />
+        </section>
         {/* Profile Section */}
         <section>
           <h2 className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-2 px-1">
@@ -190,6 +195,7 @@ export default function Settings({
               <span className="text-sm text-text-primary">Default currency</span>
               {editingCurrency ? (
                 <select
+                  aria-label="Default currency"
                   value={preferences.defaultCurrency}
                   onChange={handleCurrencyChange}
                   onBlur={() => setEditingCurrency(false)}
@@ -224,6 +230,7 @@ export default function Settings({
             <div className="flex justify-between items-center py-3 px-4 border-b border-border">
               <span className="text-sm text-text-primary">Frequency</span>
               <select
+                aria-label="Payday frequency"
                 value={paydayFrequency}
                 onChange={handlePaydayFrequencyChange}
                 className="bg-surface border border-border rounded-xl py-2 px-3 text-sm text-text-primary outline-none focus:ring-2 focus:ring-primary/40 transition-shadow appearance-none select-chevron"
@@ -332,6 +339,7 @@ export default function Settings({
               <div className="flex justify-between items-center py-3 px-4">
                 <span className="text-sm text-text-primary">Currency</span>
                 <select
+                  aria-label="Payday currency"
                   value={paydayConfig.currency ?? preferences.defaultCurrency}
                   onChange={handlePaydayCurrencyChange}
                   className="bg-surface border border-border rounded-xl py-2 px-3 text-sm text-text-primary outline-none focus:ring-2 focus:ring-primary/40 transition-shadow appearance-none select-chevron"
@@ -389,7 +397,7 @@ export default function Settings({
               >
                 <div>
                   <span className="text-sm text-text-primary">Hide balances</span>
-                  <p className="text-[11px] text-text-secondary/60 mt-0.5">Censor all amounts and balances</p>
+                  <p className="text-[11px] text-text-secondary mt-0.5">Censor all amounts and balances</p>
                 </div>
                 <div className={`w-11 h-6 rounded-full transition-colors flex items-center ${privacyMode ? 'bg-primary justify-end' : 'bg-border justify-start'}`}>
                   <div className="w-5 h-5 rounded-full bg-white shadow-sm mx-0.5 flex items-center justify-center">

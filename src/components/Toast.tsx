@@ -20,8 +20,9 @@ function ToastItem({
   onDismiss: (id: string) => void;
 }) {
   return (
-    <div className="glass ring-1 ring-white/[0.03] rounded-2xl shadow-layered-lg overflow-hidden animate-slide-up">
+    <div className={`glass ring-1 ring-white/[0.03] rounded-2xl shadow-layered-lg overflow-hidden animate-slide-up ${toast.reward ? 'reward-toast' : ''}`}>
       <div className="flex items-center gap-3 px-4 py-3.5">
+        {toast.reward && <img src="/art/fox.webp" className="w-16 -my-2" alt="" />}
         <p className="text-sm text-text-primary flex-1">{toast.message}</p>
         {toast.undoable && (
           <button
@@ -35,7 +36,7 @@ function ToastItem({
         <button
           onClick={() => onDismiss(toast.id)}
           aria-label="Dismiss notification"
-          className="p-1 text-text-secondary/30 hover:text-text-secondary transition-colors"
+          className="p-2 text-text-secondary hover:text-text-primary transition-colors"
         >
           <X size={13} />
         </button>
@@ -57,7 +58,7 @@ export default function ToastContainer({ toasts, duration, onUndo, onDismiss }: 
 
   return (
     <div
-      className="fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-full max-w-sm px-4"
+      className="pointer-events-none [&_button]:pointer-events-auto fixed bottom-20 left-1/2 -translate-x-1/2 z-[60] flex flex-col gap-2 w-full max-w-sm px-4"
       style={{ paddingBottom: 'env(safe-area-inset-bottom, 0px)' }}
       aria-live="polite"
       role="status"

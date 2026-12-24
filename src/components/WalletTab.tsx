@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState } from 'react';
 import {
   DndContext,
   DragOverlay,
@@ -16,7 +16,8 @@ import {
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { Plus, TrendingUp } from 'lucide-react';
-import type { Account } from '../types';
+import type { Account, ExchangeRates, RateSource } from '../types';
+import { walletTotal } from '../utils/wallet';
 import { formatCurrency } from '../utils/currencies';
 import { getInstitution } from '../utils/institutions';
 import { buildCardBackground, CARD_INSET_SHADOW } from '../utils/accountColors';
@@ -24,7 +25,8 @@ import LogoBadge from './ui/LogoBadge';
 
 interface WalletTabProps {
   accounts: Account[];
-  netWorth: number;
+  exchangeRates: ExchangeRates;
+  rateSource: RateSource;
   defaultCurrency: string;
   onAddAccount: () => void;
   onSelectAccount: (id: string) => void;
@@ -215,7 +217,8 @@ function SortableAccountCard({
 
 export default function WalletTab({
   accounts,
-  netWorth,
+  exchangeRates,
+  rateSource,
   defaultCurrency,
   onAddAccount,
   onSelectAccount,
@@ -231,15 +234,8 @@ export default function WalletTab({
     investments: 'Stock and crypto holdings',
   };
 
-  const filteredTotal = useMemo(() => {
-    if (filter === 'all') return netWorth;
-    return filtered.reduce((sum, a) => {
-      if (a.type === 'stocks' || a.type === 'crypto') {
-        return sum + (a.units ?? 0) * (a.pricePerUnit ?? 0);
-      }
-      return sum + a.balance;
-    }, 0);
-  }, [filter, filtered, netWorth]);
+  const filteredTotal = walletTotal(filtered, defaultCurrency, exchangeRates, filter === 'credit');
+  const converted = filtered.some(a => a.currency !== defaultCurrency);
 
   const [activeId, setActiveId] = useState<string | null>(null);
 
@@ -252,10 +248,7 @@ export default function WalletTab({
     }),
   );
 
-  const activeAccount = useMemo(
-    () => (activeId ? filtered.find((a) => a.id === activeId) ?? null : null),
-    [activeId, filtered],
-  );
+  const activeAccount = activeId ? filtered.find(a => a.id === activeId) : undefined;
 
   function handleDragStart(event: DragStartEvent) {
     setActiveId(String(event.active.id));
@@ -269,71 +262,30 @@ export default function WalletTab({
     }
   }
 
-  if (accounts.length === 0) {
-    return (
-      <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
-        <div className="min-h-[50vh] flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3">
-            <span className="text-5xl">💳</span>
-            <h2 className="text-xl font-bold text-text-primary" data-heading>
-              No accounts yet
-            </h2>
-            <p className="text-sm text-text-secondary text-center">
-              Add your first account to start tracking
-            </p>
-            <button
-              type="button"
-              onClick={onAddAccount}
-              className="bg-primary text-white rounded-2xl px-6 py-3 font-semibold text-sm mt-2"
-            >
-              Add Account
-            </button>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
-      {/* Header */}
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-2xl font-bold text-text-primary" data-heading>
-          Accounts
-        </h1>
-        <button
-          type="button"
-          onClick={onAddAccount}
-          className="bg-primary/10 text-primary rounded-xl px-4 py-2 font-semibold text-sm flex items-center gap-1.5"
-        >
-          <Plus className="w-4 h-4" />
-          Add Account
-        </button>
+    <div className="workspace wallet animate-fade-in">
+      <div className="page-title">
+        <h1>Wallet</h1>
+        <button type="button" onClick={onAddAccount} className="primary-btn"><Plus size={17} />Add Account</button>
       </div>
-
-      {/* Net Worth Card */}
-      <div className="bg-surface rounded-2xl border border-border p-5 mb-4">
-        <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">
-          {filter === 'all' ? 'Net Worth' : `${FILTER_OPTIONS.find((o) => o.key === filter)?.label ?? ''} Total`}
+      <div className="wallet-summary art-panel">
+        <img src="/art/fox.webp" alt="" />
+        <p className="eyebrow">
+          {filter === 'all' ? 'Net worth' : FILTER_OPTIONS.find(o => o.key === filter)?.label + ' total'} · {defaultCurrency}
         </p>
-        <p className="text-3xl font-bold text-text-primary mt-1">
-          {formatCurrency(filteredTotal, defaultCurrency)}
-        </p>
-        <p className="text-xs text-text-secondary mt-1">{filterDescription[filter]}</p>
+        <h2>{formatCurrency(filteredTotal, defaultCurrency)}</h2>
+        <p className="text-sm text-slate-200">{filterDescription[filter]}</p>
+        {converted && <p className="text-xs mt-2 text-slate-200">Estimate using {rateSource === 'fallback' ? 'fallback' : rateSource === 'cache' ? 'cached' : 'current'} exchange rates</p>}
       </div>
 
       {/* Filter Pills */}
-      <div className="flex gap-2 mb-4 overflow-x-auto">
+      <div className="quest-filters" role="group" aria-label="Account type">
         {FILTER_OPTIONS.map((opt) => (
           <button
             key={opt.key}
             type="button"
             onClick={() => setFilter(opt.key)}
-            className={
-              filter === opt.key
-                ? 'bg-primary text-white rounded-xl px-4 py-1.5 text-xs font-semibold whitespace-nowrap'
-                : 'bg-surface border border-border rounded-xl px-4 py-1.5 text-xs text-text-secondary whitespace-nowrap'
-            }
+            aria-pressed={filter === opt.key}
           >
             {opt.label}
           </button>
@@ -342,7 +294,13 @@ export default function WalletTab({
 
       {/* Hint text — reordering is only available in the unfiltered view, where
           card order maps 1:1 to the stored sortOrder. */}
-      {filter === 'all' && (
+      {filtered.length === 0 && (
+        <div className="empty-activity">
+          <b>{accounts.length === 0 ? 'No accounts yet' : 'No accounts in this category'}</b>
+          <p>Add a bank account, cash wallet, credit card or investment.</p>
+        </div>
+      )}
+      {filter === 'all' && accounts.length > 1 && (
         <p className="text-xs text-text-secondary mb-3">
           Press and hold an account card to rearrange it.
         </p>
@@ -360,7 +318,7 @@ export default function WalletTab({
             items={filtered.map((a) => a.id)}
             strategy={rectSortingStrategy}
           >
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-1 min-[375px]:grid-cols-2 md:grid-cols-3 gap-3">
               {filtered.map((account) => (
                 <SortableAccountCard
                   key={account.id}
@@ -380,7 +338,7 @@ export default function WalletTab({
           </DragOverlay>
         </DndContext>
       ) : (
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 min-[375px]:grid-cols-2 md:grid-cols-3 gap-3">
           {filtered.map((account) => (
             <AccountCard key={account.id} account={account} onSelect={onSelectAccount} />
           ))}

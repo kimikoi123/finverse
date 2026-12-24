@@ -14,7 +14,7 @@ export default function OfflineBanner() {
           </div>
           <div>
             <p className="text-sm font-medium text-text-primary">You're offline</p>
-            <p className="text-xs text-text-secondary/50">Your data is saved locally</p>
+            <p className="text-xs text-text-secondary">Your data is saved locally</p>
           </div>
         </div>
       </div>

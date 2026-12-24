@@ -1,11 +1,13 @@
 import { useState } from 'react';
-import { Plus, Trash2, Users, Receipt, ChevronRight, RotateCcw, ChevronDown, ChevronUp, PlaneTakeoff } from 'lucide-react';
+import { Plus, Trash2, Users, Receipt, ChevronRight, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 import { CURRENCIES } from '../utils/currencies';
 import type { Trip, DeletedTrip } from '../types';
 
 const TRIP_ACCENT_COLORS = ['#2d6a4f', '#f5a623', '#30a46c', '#e5484d', '#3e93f8', '#d864d8', '#2ebde5'];
 
 interface TripListProps {
+  showForm: boolean;
+  setShowForm: (value: boolean) => void;
   trips: Trip[];
   deletedTrips: DeletedTrip[];
   onSelect: (id: string | null) => void;
@@ -30,6 +32,7 @@ function timeAgo(dateStr: string): string {
 }
 
 export default function TripList({
+  showForm, setShowForm,
   trips,
   deletedTrips,
   onSelect,
@@ -40,7 +43,6 @@ export default function TripList({
   onEmptyTrash,
   showToast,
 }: TripListProps) {
-  const [showForm, setShowForm] = useState(false);
   const [name, setName] = useState('');
   const [currency, setCurrency] = useState('PHP');
   const [showDeleted, setShowDeleted] = useState(false);
@@ -61,8 +63,8 @@ export default function TripList({
   };
 
   return (
-    <div className="max-w-2xl mx-auto w-full p-4 sm:p-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
-      <div className="flex items-center justify-between mb-8">
+    <div className="w-full pt-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
+      <div className="flex items-center justify-between mb-4">
         <div>
           <h2 className="text-lg font-semibold text-text-primary" data-heading>Your Trips</h2>
           {trips.length > 0 && (
@@ -74,7 +76,7 @@ export default function TripList({
           className="flex items-center gap-2 px-4 py-2.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-all text-sm font-medium"
         >
           <Plus size={15} />
-          New Trip
+          {showForm ? 'Cancel' : 'New Trip'}
         </button>
       </div>
 
@@ -117,20 +119,7 @@ export default function TripList({
       )}
 
       {trips.length === 0 && deletedTrips.length === 0 ? (
-        <div className="text-center py-20 animate-fade-in">
-          <div className="w-24 h-24 rounded-2xl bg-gradient-to-br from-primary/8 to-accent/5 border border-dashed border-border/50 flex items-center justify-center mx-auto mb-5">
-            <PlaneTakeoff size={36} className="text-primary/40" />
-          </div>
-          <p className="text-base font-medium text-text-primary mb-1.5">No trips yet</p>
-          <p className="text-sm text-text-secondary mb-6">Create your first trip to start splitting expenses</p>
-          <button
-            onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-2 px-5 py-2.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-all text-sm font-medium"
-          >
-            <Plus size={15} />
-            New Trip
-          </button>
-        </div>
+        !showForm && <p className="text-sm text-text-secondary pb-4">Create a trip to split expenses with friends.</p>
       ) : (
         <>
           {trips.length === 0 && deletedTrips.length > 0 && (
