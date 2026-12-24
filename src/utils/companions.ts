@@ -1,4 +1,4 @@
-import { Compass, Coins, FlaskConical, MoonStar } from 'lucide-react';
+import { Compass, Camera, Headphones, MoonStar } from 'lucide-react';
 import type { Companion } from '../types';
 
 export const companions = {
@@ -9,12 +9,18 @@ export const companions = {
     icon: Compass,
     quote: 'Every great adventure starts with a single coin.',
   },
-  mei: { id: 'mei', name: 'Mei', role: 'Merchant', icon: Coins, quote: 'Let’s make room for the things you love.' },
+  mei: {
+    id: 'mei',
+    name: 'Mei',
+    role: 'Photographer',
+    icon: Camera,
+    quote: 'Let’s make room for the things you love.',
+  },
   sora: {
     id: 'sora',
     name: 'Sora',
-    role: 'Alchemist',
-    icon: FlaskConical,
+    role: 'Dreamer',
+    icon: Headphones,
     quote: 'Small habits turn into something extraordinary.',
   },
   yuki: {

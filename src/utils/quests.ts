@@ -8,8 +8,9 @@ export interface Quest {
   id: string;
   title: string;
   hint: string;
-  kind: 'Daily' | 'Weekly' | 'Milestone';
-  icon: 'review' | 'plan' | 'audit' | 'calendar' | 'goal' | 'custom';
+  kind: 'Daily' | 'Weekly' | 'Monthly' | 'Milestone';
+  icon: 'review' | 'plan' | 'audit' | 'calendar' | 'goal' | 'custom' | 'budget';
+  progress?: { count: number; target: number };
   xp: number;
   done: boolean;
   manual?: boolean;
@@ -31,11 +32,33 @@ function startOfWeek(date: string) {
   return toISO(monday);
 }
 
+const monthlyChallenges = [
+  { source: 'review', title: 'Money journal', target: 8, xp: 120, unit: 'money check-ins' },
+  { source: 'plan', title: 'One step ahead', target: 5, xp: 80, unit: 'days planned' },
+] as const;
+
+export const milestones = [
+  { percent: 25, xp: 50 },
+  { percent: 50, xp: 100 },
+  { percent: 75, xp: 150 },
+  { percent: 100, xp: 200 },
+];
+
+export function totalXP(items: Record<string, QuestReward>) {
+  return Object.values(items).reduce((sum, reward) => sum + reward.xp, 0);
+}
+
+export function milestoneId(goalId: string, threshold: number) {
+  return 'goal/' + goalId + '/' + threshold;
+}
+
 export function getQuestBoard(progress: QuestProgress, today: string, goals: Goal[], accounts: Account[]) {
   const { checked, claims, custom } = progress;
   const week = startOfWeek(today);
+  const month = today.slice(0, 7);
   const checks = { ...checked, ...claims };
-  const checkIns = Object.keys(checks).filter((key) => key.startsWith('review/'));
+  const ids = Object.keys(checks);
+  const checkIns = ids.filter((key) => key.startsWith('review/'));
   const checkInsByWeek = new Map<string, number>();
   for (const id of checkIns) {
     const start = startOfWeek(id.slice('review/'.length));
@@ -79,33 +102,84 @@ export function getQuestBoard(progress: QuestProgress, today: string, goals: Goa
       kind: 'Weekly',
       icon: 'calendar',
       title: 'Steady progress',
-      hint: thisWeek + ' of 3 money check-ins since Monday',
+      hint: Math.min(thisWeek, 3) + ' of 3 money check-ins since Monday',
+      progress: { count: thisWeek, target: 3 },
       xp: 60,
       done: thisWeek >= 3,
     },
     {
-      id: 'first-goal',
-      kind: 'Milestone',
-      icon: 'goal',
-      title: 'Set a savings goal',
-      hint: 'Choose a name and a target amount.',
+      id: 'monthly/budget/' + month,
+      title: 'Monthly budget review',
+      hint: 'Compare your category spending with your limits and adjust next month’s plan.',
+      icon: 'budget',
+      kind: 'Monthly',
       xp: 50,
-      done: goals.length > 0,
+      manual: true,
+      done: false,
     },
   ];
+
+  // Rebuild monthly awards from the dated checklists, including unclaimed
+  // months. Clearing a check before claiming also removes its contribution.
+  const ready: Record<string, QuestReward> = { ...checked };
+  for (const challenge of monthlyChallenges) {
+    const { source, title, target, xp, unit } = challenge;
+    const daysByMonth = new Map<string, string[]>();
+    for (const key of ids) {
+      if (!key.startsWith(source + '/')) continue;
+      const day = key.slice(source.length + 1);
+      const period = day.slice(0, 7);
+      const days = daysByMonth.get(period) ?? [];
+      days.push(day);
+      daysByMonth.set(period, days);
+    }
+    const prefix = 'monthly/' + source + '/';
+    const count = daysByMonth.get(month)?.length ?? 0;
+    quests.push({
+      id: prefix + month,
+      title,
+      kind: 'Monthly',
+      icon: 'calendar',
+      xp,
+      hint: Math.min(count, target) + ' of ' + target + ' ' + unit + ' this month',
+      progress: { count, target },
+      done: count >= target,
+    });
+    for (const [period, days] of daysByMonth) {
+      const id = prefix + period;
+      if (days.length >= target && !claims[id]) ready[id] = { title, xp, date: days.sort()[target - 1]! };
+    }
+  }
+
+  quests.push({
+    id: 'first-goal',
+    kind: 'Milestone',
+    icon: 'goal',
+    title: 'Set a savings goal',
+    hint: 'Choose a name and a target amount.',
+    xp: 50,
+    done: goals.length > 0,
+  });
 
   for (const task of custom) {
     const { id, title, frequency } = task;
     const daily = frequency === 'daily';
+    const monthly = frequency === 'monthly';
     const once = frequency === 'once';
     quests.push({
-      id: 'task/' + id + (once ? '' : '/' + (daily ? today : week)),
+      id: 'task/' + id + (once ? '' : '/' + (daily ? today : monthly ? month : week)),
       title,
       customId: id,
-      kind: once ? 'Milestone' : daily ? 'Daily' : 'Weekly',
+      kind: once ? 'Milestone' : daily ? 'Daily' : monthly ? 'Monthly' : 'Weekly',
       icon: 'custom',
       manual: true,
-      hint: once ? 'Personal milestone' : daily ? 'Resets daily' : 'Resets on Monday',
+      hint: once
+        ? 'Personal milestone'
+        : daily
+          ? 'Resets daily'
+          : monthly
+            ? 'Resets on the first of the month'
+            : 'Resets on Monday',
       xp: daily ? 20 : 50,
       done: false,
     });
@@ -113,15 +187,15 @@ export function getQuestBoard(progress: QuestProgress, today: string, goals: Goa
 
   for (const goal of goals) {
     const { valid, percent } = goalProgress(goal, accounts);
-    for (const [index, threshold] of [25, 50, 75, 100].entries()) {
+    for (const { percent: threshold, xp } of milestones) {
       quests.push({
-        id: 'goal/' + goal.id + '/' + threshold,
+        id: milestoneId(goal.id, threshold),
         goalId: goal.id,
         icon: 'goal',
         kind: 'Milestone',
         title: goal.name + ' · ' + threshold + '%',
         hint: valid ? 'Reach ' + threshold + '% of your savings target.' : 'Check the linked account and currency.',
-        xp: [50, 100, 150, 200][index]!,
+        xp,
         done: valid && percent >= threshold,
       });
     }
@@ -129,7 +203,6 @@ export function getQuestBoard(progress: QuestProgress, today: string, goals: Goa
 
   // Keep unclaimed checklists available even after midnight. Automatic rewards
   // follow live financial records until claimed. No amount or balance is copied.
-  const ready: Record<string, QuestReward> = { ...checked };
   for (const quest of quests) {
     if (checks[quest.id]) quest.done = true;
     if (quest.done && !claims[quest.id] && !ready[quest.id]) {
@@ -145,15 +218,14 @@ export function getQuestBoard(progress: QuestProgress, today: string, goals: Goa
     }
   }
 
-  const sum = (items: Record<string, QuestReward>) => Object.values(items).reduce((n, reward) => n + reward.xp, 0);
-  const xp = sum(claims);
+  const xp = totalXP(claims);
   const level = Math.floor(xp / levelSize) + 1;
   return {
     quests,
     ready,
     xp,
     level,
-    available: sum(ready),
+    available: totalXP(ready),
     checkIns: checkIns.length,
     rank: level >= 10 ? 'Legend' : level >= 5 ? 'Pathfinder' : level >= 2 ? 'Explorer' : 'Rookie',
     featured: goals.find((g) => g.id === progress.featuredGoalId) ?? goals[0],

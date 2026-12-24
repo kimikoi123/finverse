@@ -112,3 +112,60 @@ describe('savings milestones', () => {
     expect(board(state, monday, [goal]).featured).toEqual(goal);
   });
 });
+
+describe('monthly challenges', () => {
+  it('combines earlier claims and pending checks, supports undo and retains unclaimed months across New Year', () => {
+    let state = emptyProgress;
+    for (const day of [24, 25, 26, 27, 28, 29, 30]) {
+      state = review(state, '2026-12-' + day);
+    }
+    const month = 'monthly/review/2026-12';
+    expect(board(state).ready[month]).toBeUndefined();
+    state = claimQuests(state, board(state, '2026-12-30').ready);
+    const last = review(state, '2026-12-31');
+    expect(board(last, '2026-12-31').ready[month]).toMatchObject({ xp: 120, date: '2026-12-31' });
+    expect(board(review(last, '2026-12-31')).ready[month]).toBeUndefined();
+    const january = board(last, '2027-01-01');
+    expect(january.ready[month]?.xp).toBe(120);
+    expect(january.quests.find((q) => q.id === 'monthly/review/2027-01')).toMatchObject({
+      done: false,
+      progress: { count: 0, target: 8 },
+    });
+    const claimed = claimQuests(last, january.ready);
+    expect(board(claimed, '2027-01-01').available).toBe(0);
+    expect(board(claimed, '2026-12-31').ready[month]).toBeUndefined();
+  });
+
+  it('awards planning once per month and never mixes daily habit types', () => {
+    let state = emptyProgress;
+    for (const day of [11, 12, 13, 14, 15, 16]) {
+      const date = '2026-12-' + day;
+      state = toggleQuest(
+        state,
+        board(state, date).quests.find((q) => q.icon === 'plan')!,
+        date,
+      );
+    }
+    const current = board(state);
+    expect(current.ready['monthly/plan/2026-12']).toMatchObject({ xp: 80, date: '2026-12-15' });
+    expect(current.available).toBe(6 * 15 + 80);
+    expect(current.checkIns).toBe(0);
+    expect(board(claimQuests(state, current.ready)).available).toBe(0);
+  });
+
+  it('resets both budget reviews and monthly personal tasks on the first while preserving claims', () => {
+    let state: QuestProgress = {
+      ...emptyProgress,
+      custom: [{ id: 'audit', frequency: 'monthly', title: 'Review bills' }],
+    };
+    for (const q of board(state).quests.filter((q) => q.kind === 'Monthly' && q.manual)) {
+      state = toggleQuest(state, q, monday);
+    }
+    const end = board(state, '2026-12-31');
+    expect(Object.keys(end.ready)).toEqual(['monthly/budget/2026-12', 'task/audit/2026-12']);
+    const next = board(claimQuests(state, end.ready), '2027-01-01');
+    expect(next.xp).toBe(100);
+    expect(next.quests.filter((q) => q.done)).toHaveLength(0);
+    expect(next.quests.find((q) => q.customId === 'audit')?.id).toBe('task/audit/2027-01');
+  });
+});

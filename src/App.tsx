@@ -292,7 +292,8 @@ function App() {
 
   const questProps = {
     board,
-    onSettings: openSettings,
+    onManageBudgets: () => { changeTab('plan'); setShowBudgetList(true); },
+    onOpenAccount: (id: string) => { changeTab('wallet'); setSelectedAccountId(id); },
     onNewGoal: () => { setEditingGoal(null); setShowGoalForm(true); },
     onManageGoals: () => { changeTab('plan'); setShowGoalList(true); },
     onSaveMoney: (goal: Goal) => setAdjustTarget({ kind: 'goal', id: goal.id, direction: 'increase' }),

@@ -207,6 +207,9 @@ export type PaydayConfig =
   | PaydayConfigWeekly;
 
 export type Companion = 'ren' | 'mei' | 'sora' | 'yuki';
+export type Outfit = 'classic' | 'frost' | 'solar';
+export type QuestFrequency = 'daily' | 'weekly' | 'monthly' | 'once';
+export type CosmeticSlot = 'scene' | 'aura';
 
 export interface QuestReward {
   title: string;
@@ -217,8 +220,13 @@ export interface QuestReward {
 export interface QuestProgress {
   checked: Record<string, QuestReward>;
   claims: Record<string, QuestReward>;
-  custom: { id: string; title: string; frequency: 'daily' | 'weekly' | 'once' }[];
+  custom: { id: string; title: string; frequency: QuestFrequency }[];
   featuredGoalId?: string;
+  outfits?: Partial<Record<Companion, Outfit>>;
+  pinnedBadge?: string;
+  // Keep the price actually paid so later shop changes never alter the balance.
+  purchases?: Record<string, number>;
+  equipped?: Partial<Record<CosmeticSlot, string>>;
 }
 
 export interface UserPreferences {

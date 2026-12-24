@@ -1,5 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { TrendingUp, ArrowRight, ArrowUpRight, ArrowDownLeft, CalendarDays, ReceiptText } from 'lucide-react';
+import { CompanionArt } from './CompanionArt';
 import { Campaign, DailyQuests } from './QuestBoard';
 import type { QuestBoardModel } from '../hooks/useQuests';
 import type { Transaction, PaydayConfig, Goal } from '../types';
@@ -184,7 +185,6 @@ export default function HomeDashboard({
     return { income, expenses };
   }, [transactions]);
 
-  const companion = board.preferences.companion ?? 'ren';
   return (
     <div className="workspace animate-fade-in">
       <div className="page-title">
@@ -199,8 +199,8 @@ export default function HomeDashboard({
       <div className="home-layout">
         <div className="home-column">
           <div className="overview">
-            <section className="monthly art-panel">
-              <img className={'buddy ' + companion} alt="" src={'/art/' + companion + '.webp'} />
+            <section className="monthly art-panel" data-scene={board.adventure.scene.id}>
+              <CompanionArt board={board} />
               <div className="monthly-copy">
                 <p className="eyebrow">
                   Net cash flow · {now.toLocaleDateString('en-US', { month: 'short' })} · {defaultCurrency}
