@@ -1,6 +1,9 @@
 import { useState, useMemo, useEffect } from 'react';
-import { TrendingUp } from 'lucide-react';
-import type { Transaction, PaydayConfig } from '../types';
+import { TrendingUp, ArrowRight, ArrowUpRight, ArrowDownLeft, CalendarDays, ReceiptText } from 'lucide-react';
+import { Campaign, DailyQuests } from './QuestBoard';
+import type { QuestBoardModel } from '../hooks/useQuests';
+import type { Transaction, PaydayConfig, Goal } from '../types';
+import { parseISODateLocal, toISO as isoDate } from '../utils/dates';
 import { formatCurrency, isPrivacyMode } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { getNextRecurringDate } from '../utils/forecast';
@@ -11,6 +14,14 @@ import type { ParsedTransaction } from '../utils/transactionParser';
 import type { BudgetWithSpending } from '../hooks/useBudgets';
 
 interface HomeDashboardProps {
+  board: QuestBoardModel;
+  onNewGoal: () => void;
+  onManageGoals: () => void;
+  onSaveMoney: (goal: Goal) => void;
+  onShowQuests: () => void;
+  onShowHistory: () => void;
+  onAddIncome: () => void;
+  onAddExpense: () => void;
   displayName: string;
   transactions: Transaction[];
   defaultCurrency: string;
@@ -28,22 +39,7 @@ function getGreeting(): string {
 }
 
 function formatHeaderDate(date: Date): string {
-  return date
-    .toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })
-    .toUpperCase();
-}
-
-function startOfDay(d: Date): Date {
-  const copy = new Date(d);
-  copy.setHours(0, 0, 0, 0);
-  return copy;
-}
-
-function isoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
+  return date.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
@@ -53,6 +49,14 @@ function formatShortDate(date: Date): string {
 }
 
 export default function HomeDashboard({
+  board,
+  onNewGoal,
+  onManageGoals,
+  onSaveMoney,
+  onShowQuests,
+  onShowHistory,
+  onAddIncome,
+  onAddExpense,
   displayName,
   transactions,
   defaultCurrency,
@@ -79,18 +83,18 @@ export default function HomeDashboard({
     }
   }, [period]);
 
-  const now = new Date();
-  const todayISO = isoDate(now);
+  const todayISO = board.today;
+  const now = parseISODateLocal(todayISO);
 
   // Filter transactions matching default currency
   const currencyTxns = useMemo(
-    () => transactions.filter((t) => t.currency === defaultCurrency),
+    () => transactions.filter((t) => t.currency === defaultCurrency && !t.transferId),
     [transactions, defaultCurrency],
   );
 
   // --- Last 7 days bar chart data ---
   const last7Days = useMemo(() => {
-    const today = startOfDay(now);
+    const today = parseISODateLocal(todayISO);
     const days: { iso: string; dayLabel: string }[] = [];
     for (let i = 6; i >= 0; i--) {
       const d = new Date(today);
@@ -113,11 +117,11 @@ export default function HomeDashboard({
 
     const maxVal = Math.max(...bars.map((b) => b.total), 1);
     return { bars, maxVal };
-  }, [currencyTxns, now.toDateString()]);
+  }, [currencyTxns, todayISO]);
 
   // --- Period spending ---
   const periodTotal = useMemo(() => {
-    const today = startOfDay(now);
+    const today = parseISODateLocal(todayISO);
 
     let startDate: Date;
     if (period === 'day') {
@@ -137,11 +141,11 @@ export default function HomeDashboard({
       .reduce((sum, t) => sum + t.amount, 0);
   }, [currencyTxns, period, todayISO]);
 
-  const periodLabel = period === 'day' ? 'Today' : period === 'week' ? 'This Week' : 'This Month';
+  const periodLabel = period === 'day' ? 'Spent today' : period === 'week' ? 'Spent in 7 days' : 'Spent this month';
 
   // --- Monthly totals ---
   const { monthExpenses, monthIncome } = useMemo(() => {
-    const monthStart = isoDate(new Date(now.getFullYear(), now.getMonth(), 1));
+    const monthStart = todayISO.slice(0, 7) + '-01';
     const monthEnd = todayISO;
     let expenses = 0;
     let income = 0;
@@ -156,15 +160,12 @@ export default function HomeDashboard({
 
   // --- Recent transactions (last 10) ---
   const recentTxns = useMemo(
-    () =>
-      [...transactions]
-        .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 10),
+    () => [...transactions].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 10),
     [transactions],
   );
 
   // --- Payday countdown ---
-  const paydayInfo = useMemo(() => getNearestPayday(paydayConfig), [paydayConfig]);
+  const paydayInfo = getNearestPayday(paydayConfig);
 
   // --- Upcoming recurring transactions ---
   const upcomingRecurring = useMemo(() => {
@@ -183,385 +184,281 @@ export default function HomeDashboard({
     return { income, expenses };
   }, [transactions]);
 
-  const hasTransactions = transactions.length > 0;
-
-  // --- Empty state ---
-  if (!hasTransactions) {
-    return (
-      <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
-        {/* Greeting header */}
-        <div className="mb-6">
-          <p className="text-[11px] font-semibold text-text-secondary tracking-wider">
-            {formatHeaderDate(now)}
-          </p>
-          <h1 className="text-2xl font-bold text-text-primary" data-heading>
-            {getGreeting()}, {displayName}!
-          </h1>
-        </div>
-
-        {paydayInfo != null && (
-          <div className="bg-surface rounded-2xl border border-border p-4 mb-4">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                  <TrendingUp size={18} className="text-primary" />
+  const companion = board.preferences.companion ?? 'ren';
+  return (
+    <div className="workspace animate-fade-in">
+      <div className="page-title">
+        <h1 className="truncate">
+          {getGreeting()}, {displayName}!
+        </h1>
+        <span className="header-date">
+          <CalendarDays size={16} />
+          {formatHeaderDate(now)}
+        </span>
+      </div>
+      <div className="home-layout">
+        <div className="home-column">
+          <div className="overview">
+            <section className="monthly art-panel">
+              <img className={'buddy ' + companion} alt="" src={'/art/' + companion + '.webp'} />
+              <div className="monthly-copy">
+                <p className="eyebrow">
+                  Net cash flow · {now.toLocaleDateString('en-US', { month: 'short' })} · {defaultCurrency}
+                </p>
+                <h2>{formatCurrency(monthIncome - monthExpenses, defaultCurrency)}</h2>
+                <div className="totals">
+                  <div>
+                    <span>
+                      <ArrowDownLeft size={16} /> Income
+                    </span>
+                    <b>{formatCurrency(monthIncome, defaultCurrency)}</b>
+                  </div>
+                  <div>
+                    <span>
+                      <ArrowUpRight size={16} /> Expenses
+                    </span>
+                    <b>{formatCurrency(monthExpenses, defaultCurrency)}</b>
+                  </div>
                 </div>
+                <div className="flex gap-2 flex-wrap">
+                  <button className="bright-btn" onClick={onAddExpense}>
+                    <ArrowUpRight size={16} />
+                    Add expense
+                  </button>
+                  <button className="ghost-btn" onClick={onAddIncome}>
+                    <ArrowDownLeft size={16} />
+                    Add income
+                  </button>
+                </div>
+              </div>
+            </section>
+            {onQuickAdd && <QuickAddBar onParsed={onQuickAdd} />}
+
+            {/* Pending Bills Banner */}
+            {pendingCommitments.length > 0 && (
+              <button
+                type="button"
+                onClick={() => onConfirmCommitment(pendingCommitments[0]!)}
+                className="w-full mb-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between text-left hover:bg-amber-500/15 transition-colors"
+              >
                 <div>
-                  <p className="text-[10px] uppercase text-text-secondary font-semibold tracking-wider">
-                    DAYS UNTIL PAYDAY
+                  <p className="text-sm font-semibold text-accent">
+                    {pendingCommitments.length === 1
+                      ? '1 bill needs confirmation'
+                      : `${pendingCommitments.length} bills need confirmation`}
                   </p>
-                  {paydayInfo.daysUntil === 0 ? (
-                    <p className="text-xl font-bold text-primary">Payday!</p>
-                  ) : (
-                    <p className="text-xl font-bold text-text-primary">
-                      {paydayInfo.daysUntil} day{paydayInfo.daysUntil !== 1 ? 's' : ''}
+                  <p className="text-xs text-accent/80 mt-0.5">
+                    {pendingCommitments[0]!.name}
+                    {pendingCommitments.length > 1 ? ` + ${pendingCommitments.length - 1} more` : ''}
+                  </p>
+                </div>
+                <span className="text-sm font-semibold text-accent">Review →</span>
+              </button>
+            )}
+
+            {paydayInfo != null && (
+              <div className="bg-surface rounded-2xl border border-border p-4 mb-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
+                      <TrendingUp size={18} className="text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-[10px] uppercase text-text-secondary font-semibold tracking-wider">
+                        DAYS UNTIL PAYDAY
+                      </p>
+                      {paydayInfo.daysUntil === 0 ? (
+                        <p className="text-xl font-bold text-primary">Payday!</p>
+                      ) : (
+                        <p className="text-xl font-bold text-text-primary">
+                          {paydayInfo.daysUntil} day{paydayInfo.daysUntil !== 1 ? 's' : ''}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <p className="font-semibold text-primary">
+                      {formatCurrency(paydayInfo.amount, paydayInfo.currency)}
                     </p>
+                    <p className="text-xs text-text-secondary">{formatShortDate(paydayInfo.date)}</p>
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+          <div className="home-activity">
+            <div className="section-title">
+              <h2>Recent transactions</h2>
+              <button onClick={onShowHistory}>
+                History <ArrowRight size={15} />
+              </button>
+            </div>
+            {recentTxns.length === 0 ? (
+              <div className="empty-activity">
+                <ReceiptText size={26} />
+                <b>No transactions yet</b>
+                <p>Add an expense or income to see it here.</p>
+              </div>
+            ) : (
+              <div className="divide-y divide-border">
+                {recentTxns.map((txn) => {
+                  const cat = getFinanceCategoryDef(txn.category);
+                  const expense = txn.type === 'expense';
+                  return (
+                    <div key={txn.id} className="flex items-center gap-3 py-3">
+                      <span className="quest-icon">{cat.emoji}</span>
+                      <div className="flex-1 min-w-0 text-sm">
+                        <p className="truncate font-semibold">{txn.description || cat.label}</p>
+                        <p className="text-xs text-text-secondary">
+                          {cat.label} · {formatShortDate(parseISODateLocal(txn.date))}
+                        </p>
+                      </div>
+                      <b className={expense ? 'text-danger text-sm' : 'text-success text-sm'}>
+                        {expense ? '−' : '+'}
+                        {formatCurrency(txn.amount, txn.currency)}
+                      </b>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+            <section className="trends">
+              <div className="section-title">
+                <h2>Spending</h2>
+                <div className="flex gap-1">
+                  {(['day', 'week', 'month'] as const).map((p) => (
+                    <button key={p} aria-pressed={period === p} onClick={() => setPeriod(p)}>
+                      {p === 'day' ? 'Day' : p === 'week' ? '7 days' : 'Month'}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0 wrap-anywhere">
+                  <p className="text-sm text-text-secondary">{periodLabel}</p>
+                  <b className="text-xl">{formatCurrency(periodTotal, defaultCurrency)}</b>
+                </div>
+                <div className="flex gap-2 text-[11px] text-text-secondary shrink-0" aria-label="Last seven days">
+                  {last7Days.bars.map((bar) => (
+                    <div
+                      key={bar.iso}
+                      className="flex flex-col items-center gap-1.5"
+                      title={bar.iso + ' · ' + formatCurrency(bar.total, defaultCurrency)}
+                    >
+                      <div className="h-14 rounded w-3 flex items-end bg-surface-lighter">
+                        <div
+                          className="bg-primary rounded w-full"
+                          style={{ height: isPrivacyMode() ? 0 : (bar.total / last7Days.maxVal) * 100 + '%' }}
+                        />
+                      </div>
+                      {bar.dayLabel}
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </section>
+
+            {/* Upcoming Recurring */}
+            {upcomingRecurring != null && (
+              <div className="mb-6">
+                <div className="mb-3">
+                  <h2 className="text-base font-semibold text-text-primary" data-heading>
+                    Upcoming
+                  </h2>
+                  <p className="text-xs text-text-secondary">Planned and recurring money moves</p>
+                </div>
+                <div className="bg-surface rounded-2xl border border-border p-4">
+                  {upcomingRecurring.income.length > 0 && (
+                    <div className={upcomingRecurring.expenses.length > 0 ? 'mb-4' : ''}>
+                      <p className="text-[10px] uppercase text-primary font-semibold tracking-wider mb-2">INCOME</p>
+                      <div className="flex flex-col">
+                        {upcomingRecurring.income.map((r, idx) => {
+                          const catDef = getFinanceCategoryDef(r.txn.category);
+                          return (
+                            <div
+                              key={r.txn.id}
+                              className={`flex items-center gap-3 py-2.5 ${
+                                idx < upcomingRecurring.income.length - 1 ? 'border-b border-border-subtle' : ''
+                              }`}
+                            >
+                              <div className="w-9 h-9 rounded-xl bg-success/10 flex items-center justify-center text-base shrink-0">
+                                {catDef.emoji}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <p className="text-sm text-text-primary truncate">
+                                  {r.txn.description || catDef.label}
+                                </p>
+                                <p className="text-xs text-text-secondary">{formatShortDate(r.nextDate)}</p>
+                              </div>
+                              <p className="text-sm font-semibold text-success shrink-0">
+                                +{formatCurrency(r.txn.amount, r.txn.currency)}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                  {upcomingRecurring.expenses.length > 0 && (
+                    <div>
+                      <p className="text-[10px] uppercase text-danger font-semibold tracking-wider mb-2">
+                        EXPENSES
+                      </p>
+                      <div className="flex flex-col">
+                        {upcomingRecurring.expenses.map((r, idx) => {
+                          const catDef = getFinanceCategoryDef(r.txn.category);
+                          const today = new Date();
+                          const diffMs = r.nextDate.getTime() - today.getTime();
+                          const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
+                          const showBadge = daysLeft >= 0 && daysLeft <= 7;
+                          return (
+                            <div
+                              key={r.txn.id}
+                              className={`flex items-center gap-3 py-2.5 ${
+                                idx < upcomingRecurring.expenses.length - 1 ? 'border-b border-border-subtle' : ''
+                              }`}
+                            >
+                              <div className="w-9 h-9 rounded-xl bg-danger/10 flex items-center justify-center text-base shrink-0">
+                                {catDef.emoji}
+                              </div>
+                              <div className="flex-1 min-w-0">
+                                <div className="flex items-center gap-2">
+                                  <p className="text-sm text-text-primary truncate">
+                                    {r.txn.description || catDef.label}
+                                  </p>
+                                  {showBadge && (
+                                    <span className="text-[9px] bg-danger/10 text-danger px-1.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
+                                      {daysLeft === 0
+                                        ? 'TODAY'
+                                        : `${daysLeft} DAY${daysLeft !== 1 ? 'S' : ''} LEFT`}
+                                    </span>
+                                  )}
+                                </div>
+                                <p className="text-xs text-text-secondary">{formatShortDate(r.nextDate)}</p>
+                              </div>
+                              <p className="text-sm font-semibold text-danger shrink-0">
+                                -{formatCurrency(r.txn.amount, r.txn.currency)}
+                              </p>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
                   )}
                 </div>
               </div>
-              <div className="text-right">
-                <p className="font-semibold text-primary">
-                  {formatCurrency(paydayInfo.amount, paydayInfo.currency)}
-                </p>
-                <p className="text-xs text-text-secondary">
-                  {formatShortDate(paydayInfo.date)}
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-
-        <div className="min-h-[40vh] flex items-center justify-center">
-          <div className="flex flex-col items-center gap-3 text-center">
-            <span className="text-5xl">📊</span>
-            <h2 className="text-xl font-bold text-text-primary" data-heading>
-              No transactions yet
-            </h2>
-            <p className="text-sm text-text-secondary">
-              Tap + to add your first expense or income
-            </p>
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
-      {/* 1. Greeting Header */}
-      <div className="mb-6">
-        <p className="text-[11px] font-semibold text-text-secondary tracking-wider">
-          {formatHeaderDate(now)}
-        </p>
-        <h1 className="text-2xl font-bold text-text-primary" data-heading>
-          {getGreeting()}, {displayName}!
-        </h1>
-      </div>
-
-      {/* Quick Add */}
-      {onQuickAdd && <QuickAddBar onParsed={onQuickAdd} />}
-
-      {/* Pending Bills Banner */}
-      {pendingCommitments.length > 0 && (
-        <button
-          type="button"
-          onClick={() => onConfirmCommitment(pendingCommitments[0]!)}
-          className="w-full mb-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between text-left hover:bg-amber-500/15 transition-colors"
-        >
-          <div>
-            <p className="text-sm font-semibold text-amber-700">
-              {pendingCommitments.length === 1
-                ? '1 bill needs confirmation'
-                : `${pendingCommitments.length} bills need confirmation`}
-            </p>
-            <p className="text-xs text-amber-700/80 mt-0.5">
-              {pendingCommitments[0]!.name}
-              {pendingCommitments.length > 1 ? ` + ${pendingCommitments.length - 1} more` : ''}
-            </p>
-          </div>
-          <span className="text-sm font-semibold text-amber-700">Review →</span>
-        </button>
-      )}
-
-      {/* 2. Spending Summary Row */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-4">
-        {/* Left card — Last 7 Days bar chart */}
-        <div className="bg-surface rounded-2xl border border-border p-4">
-          <p className="text-[10px] font-semibold text-text-secondary tracking-wider mb-3">
-            LAST 7 DAYS
-          </p>
-          <div className="flex items-end gap-1 h-16 mb-1">
-            {last7Days.bars.map((bar) => {
-              const privacy = isPrivacyMode();
-              const heightPct = privacy
-                ? 40
-                : last7Days.maxVal > 0
-                  ? Math.max((bar.total / last7Days.maxVal) * 100, 2)
-                  : 2;
-              const isToday = bar.iso === todayISO;
-              return (
-                <div
-                  key={bar.iso}
-                  className="flex-1 flex flex-col justify-end h-full"
-                >
-                  <div
-                    className={`rounded-sm min-h-[2px] ${privacy ? 'bg-border' : isToday ? 'bg-primary' : 'bg-border'}`}
-                    style={{ height: `${heightPct}%` }}
-                  />
-                </div>
-              );
-            })}
-          </div>
-          <div className="flex gap-1">
-            {last7Days.bars.map((bar) => (
-              <span
-                key={bar.iso}
-                className="flex-1 text-center text-[9px] text-text-secondary"
-              >
-                {bar.dayLabel}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* Right card — Period spending */}
-        <div className="bg-surface rounded-2xl border border-border p-4 flex flex-col">
-          <p className="text-base font-semibold text-text-primary" data-heading>
-            {periodLabel}
-          </p>
-          <p className="text-2xl font-bold text-text-primary mt-1 mb-3" data-heading>
-            {formatCurrency(periodTotal, defaultCurrency)}
-          </p>
-          <div className="flex gap-1 mt-auto">
-            {(['day', 'week', 'month'] as const).map((p) => (
-              <button
-                key={p}
-                type="button"
-                onClick={() => setPeriod(p)}
-                className={`px-3 min-h-[36px] py-1.5 text-xs font-semibold rounded-lg transition-colors ${
-                  period === p
-                    ? 'bg-primary text-white'
-                    : 'bg-surface-light text-text-secondary'
-                }`}
-              >
-                {p === 'day' ? 'Day' : p === 'week' ? 'Week' : 'Month'}
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Payday Countdown */}
-      {paydayInfo != null && (
-        <div className="bg-surface rounded-2xl border border-border p-4 mb-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center shrink-0">
-                <TrendingUp size={18} className="text-primary" />
-              </div>
-              <div>
-                <p className="text-[10px] uppercase text-text-secondary font-semibold tracking-wider">
-                  DAYS UNTIL PAYDAY
-                </p>
-                {paydayInfo.daysUntil === 0 ? (
-                  <p className="text-xl font-bold text-primary">Payday!</p>
-                ) : (
-                  <p className="text-xl font-bold text-text-primary">
-                    {paydayInfo.daysUntil} day{paydayInfo.daysUntil !== 1 ? 's' : ''}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="text-right">
-              <p className="font-semibold text-primary">
-                {formatCurrency(paydayInfo.amount, paydayInfo.currency)}
-              </p>
-              <p className="text-xs text-text-secondary">
-                {formatShortDate(paydayInfo.date)}
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* 3. Monthly Summary Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
-        <div className="bg-surface rounded-2xl border border-border p-4 text-center">
-          <p className="text-[10px] font-semibold text-text-secondary tracking-wider mb-1">
-            THIS MONTH
-          </p>
-          <p className="text-lg font-bold text-danger">
-            {formatCurrency(monthExpenses, defaultCurrency)}
-          </p>
-          <p className="text-xs text-text-secondary">spent</p>
-        </div>
-        <div className="bg-surface rounded-2xl border border-border p-4 text-center">
-          <p className="text-[10px] font-semibold text-text-secondary tracking-wider mb-1">
-            THIS MONTH
-          </p>
-          <p className="text-lg font-bold text-success">
-            {formatCurrency(monthIncome, defaultCurrency)}
-          </p>
-          <p className="text-xs text-text-secondary">earned</p>
-        </div>
-      </div>
-
-      {/* Spending Heatmap */}
-      <SpendingHeatmap
-        transactions={currencyTxns}
-        defaultCurrency={defaultCurrency}
-      />
-
-      {/* Upcoming Recurring */}
-      {upcomingRecurring != null && (
-        <div className="mb-6">
-          <div className="mb-3">
-            <h2 className="text-base font-semibold text-text-primary" data-heading>
-              Upcoming
-            </h2>
-            <p className="text-xs text-text-secondary">
-              Planned and recurring money moves
-            </p>
-          </div>
-          <div className="bg-surface rounded-2xl border border-border p-4">
-            {upcomingRecurring.income.length > 0 && (
-              <div className={upcomingRecurring.expenses.length > 0 ? 'mb-4' : ''}>
-                <p className="text-[10px] uppercase text-primary font-semibold tracking-wider mb-2">
-                  INCOME
-                </p>
-                <div className="flex flex-col">
-                  {upcomingRecurring.income.map((r, idx) => {
-                    const catDef = getFinanceCategoryDef(r.txn.category);
-                    return (
-                      <div
-                        key={r.txn.id}
-                        className={`flex items-center gap-3 py-2.5 ${
-                          idx < upcomingRecurring.income.length - 1 ? 'border-b border-border-subtle' : ''
-                        }`}
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-success/10 flex items-center justify-center text-base shrink-0">
-                          {catDef.emoji}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <p className="text-sm text-text-primary truncate">
-                            {r.txn.description || catDef.label}
-                          </p>
-                          <p className="text-xs text-text-secondary">
-                            {formatShortDate(r.nextDate)}
-                          </p>
-                        </div>
-                        <p className="text-sm font-semibold text-success shrink-0">
-                          +{formatCurrency(r.txn.amount, r.txn.currency)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
-            {upcomingRecurring.expenses.length > 0 && (
-              <div>
-                <p className="text-[10px] uppercase text-danger font-semibold tracking-wider mb-2">
-                  EXPENSES
-                </p>
-                <div className="flex flex-col">
-                  {upcomingRecurring.expenses.map((r, idx) => {
-                    const catDef = getFinanceCategoryDef(r.txn.category);
-                    const today = new Date();
-                    const diffMs = r.nextDate.getTime() - today.getTime();
-                    const daysLeft = Math.ceil(diffMs / (1000 * 60 * 60 * 24));
-                    const showBadge = daysLeft >= 0 && daysLeft <= 7;
-                    return (
-                      <div
-                        key={r.txn.id}
-                        className={`flex items-center gap-3 py-2.5 ${
-                          idx < upcomingRecurring.expenses.length - 1 ? 'border-b border-border-subtle' : ''
-                        }`}
-                      >
-                        <div className="w-9 h-9 rounded-xl bg-danger/10 flex items-center justify-center text-base shrink-0">
-                          {catDef.emoji}
-                        </div>
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2">
-                            <p className="text-sm text-text-primary truncate">
-                              {r.txn.description || catDef.label}
-                            </p>
-                            {showBadge && (
-                              <span className="text-[9px] bg-danger/10 text-danger px-1.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
-                                {daysLeft === 0 ? 'TODAY' : `${daysLeft} DAY${daysLeft !== 1 ? 'S' : ''} LEFT`}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-text-secondary">
-                            {formatShortDate(r.nextDate)}
-                          </p>
-                        </div>
-                        <p className="text-sm font-semibold text-danger shrink-0">
-                          -{formatCurrency(r.txn.amount, r.txn.currency)}
-                        </p>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
             )}
           </div>
         </div>
-      )}
-
-      {/* 4. Recent Transactions */}
-      <div>
-        <h2 className="text-base font-semibold text-text-primary mb-3" data-heading>
-          Recent
-        </h2>
-
-        {recentTxns.length === 0 ? (
-          <p className="text-sm text-text-secondary text-center py-8">
-            No transactions yet
-          </p>
-        ) : (
-          <div className="flex flex-col">
-            {recentTxns.map((txn, idx) => {
-              const catDef = getFinanceCategoryDef(txn.category);
-              const isExpense = txn.type === 'expense';
-              return (
-                <div
-                  key={txn.id}
-                  className={`flex items-center gap-3 py-3 ${
-                    idx < recentTxns.length - 1 ? 'border-b border-border-subtle' : ''
-                  }`}
-                >
-                  {/* Category icon */}
-                  <div
-                    className={`w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0 ${
-                      isExpense ? 'bg-danger/10' : 'bg-success/10'
-                    }`}
-                  >
-                    {catDef.emoji}
-                  </div>
-
-                  {/* Description + category */}
-                  <div className="flex-1 min-w-0">
-                    <p className="text-sm text-text-primary truncate">
-                      {txn.description || catDef.label}
-                    </p>
-                    <p className="text-xs text-text-secondary">{catDef.label}</p>
-                  </div>
-
-                  {/* Amount */}
-                  <p
-                    className={`text-sm font-semibold shrink-0 ${
-                      isExpense ? 'text-danger' : 'text-success'
-                    }`}
-                  >
-                    {isExpense ? '-' : '+'}
-                    {formatCurrency(txn.amount, txn.currency)}
-                  </p>
-                </div>
-              );
-            })}
+        <div className="home-column">
+          <aside className="home-quests">
+            <DailyQuests board={board} onOpen={onShowQuests} />
+            <Campaign board={board} onNewGoal={onNewGoal} onManageGoals={onManageGoals} onSaveMoney={onSaveMoney} />
+          </aside>
+          <div className="home-calendar">
+            <SpendingHeatmap transactions={currencyTxns} defaultCurrency={defaultCurrency} />
           </div>
-        )}
+        </div>
       </div>
     </div>
   );

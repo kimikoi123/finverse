@@ -206,12 +206,29 @@ export type PaydayConfig =
   | PaydayConfigBiweekly
   | PaydayConfigWeekly;
 
+export type Companion = 'ren' | 'mei' | 'sora' | 'yuki';
+
+export interface QuestReward {
+  title: string;
+  date: string;
+  xp: number;
+}
+
+export interface QuestProgress {
+  checked: Record<string, QuestReward>;
+  claims: Record<string, QuestReward>;
+  custom: { id: string; title: string; frequency: 'daily' | 'weekly' | 'once' }[];
+  featuredGoalId?: string;
+}
+
 export interface UserPreferences {
   id: string;
   displayName: string;
   defaultCurrency: string;
   theme: ThemePreference;
   onboardingComplete: boolean;
+  companion?: Companion;
+  quests?: QuestProgress;
   paydayConfig?: PaydayConfig;
   privacyMode?: boolean;
   updatedAt?: number;

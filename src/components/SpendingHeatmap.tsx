@@ -119,13 +119,13 @@ export default function SpendingHeatmap({
     <div className="mb-4">
       <div className="bg-surface rounded-2xl border border-border p-4">
         {/* Header */}
-        <div className="flex items-center justify-between mb-3">
+        <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
               <CalendarDays size={15} className="text-primary/70" />
             </div>
-            <p className="text-[10px] font-semibold text-text-secondary tracking-wider">
-              SPENDING HEATMAP
+            <p className="text-sm font-semibold">
+              Spending heatmap
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -133,7 +133,7 @@ export default function SpendingHeatmap({
               type="button"
               onClick={() => navigateMonth(-1)}
               aria-label="Previous month"
-              className="w-7 h-7 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-light transition-colors active:scale-95"
+              className="w-8 h-8 flex items-center justify-center rounded-lg text-text-secondary hover:bg-surface-light transition-colors active:scale-95"
             >
               <ChevronLeft size={16} />
             </button>
@@ -197,7 +197,7 @@ export default function SpendingHeatmap({
                 onClick={() =>
                   setSelectedDay(isSelected ? null : day.day)
                 }
-                className={`aspect-square rounded-lg flex items-center justify-center text-[10px] font-medium transition-all ${INTENSITY_CLASSES[level]} ${
+                className={`h-10 rounded-lg flex items-center justify-center text-xs font-medium transition-all ${INTENSITY_CLASSES[level]} ${
                   isToday ? 'ring-2 ring-primary' : ''
                 } ${
                   isSelected ? 'ring-2 ring-primary ring-offset-1' : ''

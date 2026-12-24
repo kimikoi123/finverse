@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import type { Account, AccountGradient } from '../types';
 import {
   loadAccounts,
@@ -53,11 +53,10 @@ export function useAccounts() {
   const [accounts, setAccounts] = useState<Account[]>([]);
   const [loading, setLoading] = useState(true);
 
-  const refresh = useCallback(async () => {
-    const accs = await loadAccounts();
-    setAccounts(accs);
+  const refresh = useCallback(() => loadAccounts().then(loaded => {
+    setAccounts(loaded);
     setLoading(false);
-  }, []);
+  }), []);
 
   useEffect(() => { void refresh(); }, [refresh]);
   useRefreshOnRemote(refresh);
@@ -107,17 +106,5 @@ export function useAccounts() {
     await batchUpdateSortOrder(updated.map((a) => ({ id: a.id, sortOrder: a.sortOrder })));
   }, [accounts]);
 
-  const netWorth = useMemo(() => {
-    return accounts.reduce((sum, acc) => {
-      if (acc.type === 'credit') {
-        return sum - acc.balance; // credit balance is amount owed
-      }
-      if (acc.type === 'stocks' || acc.type === 'crypto') {
-        return sum + (acc.units ?? 0) * (acc.pricePerUnit ?? 0);
-      }
-      return sum + acc.balance;
-    }, 0);
-  }, [accounts]);
-
-  return { accounts, loading, addAccount, editAccount, removeAccount, restoreAccount, reorderAccounts, netWorth };
+  return { accounts, loading, addAccount, editAccount, removeAccount, restoreAccount, reorderAccounts };
 }

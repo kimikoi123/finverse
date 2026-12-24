@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { ArrowLeft, Plus, Minus, Pencil, Trash2, Link } from 'lucide-react';
 import type { Goal, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
+import { goalProgress } from '../utils/quests';
 import { formatDisplayDate } from '../utils/dates';
 import ConfirmDialog from './ui/ConfirmDialog';
 import HistoryButton from './ui/HistoryButton';
@@ -34,17 +35,10 @@ function GoalCard({
   onAdjust: (direction: AdjustDirection) => void;
   onHistory: () => void;
 }) {
-  const linkedAccount = goal.linkedAccountId
-    ? accounts.find((a) => a.id === goal.linkedAccountId)
-    : undefined;
-
-  const saved = linkedAccount ? linkedAccount.balance : goal.savedAmount;
-  const percentage =
-    goal.targetAmount > 0 ? (saved / goal.targetAmount) * 100 : 0;
-  const fillWidth = Math.min(percentage, 100);
+  const { saved, valid, percent, linked: linkedAccount } = goalProgress(goal, accounts);
 
   return (
-    <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3 hover:bg-surface-hover transition-all">
+    <div className="bg-surface rounded-2xl border border-border p-4 flex flex-wrap items-start gap-3 hover:bg-surface-hover transition-all">
       {/* Colored accent bar */}
       <div
         className="w-1 self-stretch rounded-full shrink-0"
@@ -52,7 +46,7 @@ function GoalCard({
       />
 
       {/* Content */}
-      <div className="flex-1 min-w-0">
+      <div className="flex-1 min-w-[212px]">
         <p className="text-sm font-semibold text-text-primary truncate">
           {goal.name}
         </p>
@@ -75,7 +69,7 @@ function GoalCard({
           <div
             className="h-full rounded-full transition-all"
             style={{
-              width: `${fillWidth}%`,
+              width: `${percent}%`,
               backgroundColor: goal.color,
             }}
           />
@@ -84,16 +78,17 @@ function GoalCard({
         {/* Amounts */}
         <div className="flex items-center justify-between mt-1.5">
           <p className="text-xs text-text-secondary">
-            {formatCurrency(saved, goal.currency)} /{' '}
-            {formatCurrency(goal.targetAmount, goal.currency)}
+            {valid
+              ? formatCurrency(saved, goal.currency) + ' / ' + formatCurrency(goal.targetAmount, goal.currency)
+              : 'Check linked account and currency'}
           </p>
           <p className="text-xs text-text-secondary font-medium">
-            {Math.round(Math.min(percentage, 100))}%
+            {valid && percent + '%'}
           </p>
         </div>
 
         {/* Linked goals follow the account balance, so money is moved there. */}
-        {!linkedAccount && (
+        {!goal.linkedAccountId && (
           <div className="flex items-center gap-2 mt-3">
             <button
               type="button"
@@ -117,7 +112,7 @@ function GoalCard({
       </div>
 
       {/* Action buttons */}
-      <div className="flex items-center gap-1 shrink-0">
+      <div className="flex items-center gap-1 ml-auto shrink-0">
         <HistoryButton variant="icon" onClick={onHistory} label={`${goal.name} history`} />
         <button
           type="button"
@@ -157,7 +152,7 @@ export default function GoalList({
   return (
     <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-slide-in-right">
       {/* Header */}
-      <div className="flex items-center gap-3 mb-6">
+      <div className="flex flex-wrap items-center gap-2 mb-6">
         <button
           type="button"
           onClick={onBack}

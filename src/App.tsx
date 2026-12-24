@@ -11,14 +11,15 @@ import { useAccounts } from './hooks/useAccounts';
 import { useBudgets } from './hooks/useBudgets';
 import type { BudgetWithSpending } from './hooks/useBudgets';
 import Header from './components/Header';
-import BottomTabBar from './components/BottomTabBar';
+import QuestBoard from './components/QuestBoard';
+import { useQuests } from './hooks/useQuests';
 import type { TabId } from './components/BottomTabBar';
 import ActionMenu from './components/ActionMenu';
 import PlanTab from './components/PlanTab';
 import WalletTab from './components/WalletTab';
 import AccountDetail from './components/AccountDetail';
 import AddAccountFlow from './components/AddAccountFlow';
-import Onboarding from './components/Onboarding';
+import Onboarding, { type Setup } from './components/Onboarding';
 import TransactionForm from './components/TransactionForm';
 import HomeDashboard from './components/HomeDashboard';
 import HistoryTab from './components/HistoryTab';
@@ -79,7 +80,7 @@ import {
   isPlannedTransaction,
   type AdjustDirection,
 } from './utils/activityLog';
-import type { Trip, Account, Budget, Goal, DebtEntry, DebtPayment, Installment, Employee, Rule, ThemePreference, Transaction, Expense, ActivityFeature, ActivityFieldChange } from './types';
+import type { Trip, Account, Budget, Goal, DebtEntry, DebtPayment, Installment, Employee, Rule, Transaction, Expense, ActivityFeature, ActivityFieldChange } from './types';
 
 // Which history screen is open, and what it is scoped to.
 interface ActivityViewState {
@@ -131,7 +132,7 @@ function App() {
   const { privacyMode, togglePrivacyMode } = usePrivacyMode();
   const { transactions, addTransaction, addTransactionIfAbsent, addTransactions, editTransaction, removeTransaction, restoreTransaction } = useTransactions();
   const { preferences, loading: prefsLoading, updatePreferences } = useUserPreferences();
-  const { accounts, netWorth, addAccount, editAccount, removeAccount, restoreAccount, reorderAccounts } = useAccounts();
+  const { accounts, addAccount, editAccount, removeAccount, restoreAccount, reorderAccounts } = useAccounts();
   const { budgets: budgetsWithSpending, addBudget, editBudget, removeBudget, restoreBudget, runAutoConfirmOnce } = useBudgets(transactions);
   const { activityLog, logActivity, retractActivity } = useActivityLog();
 
@@ -172,6 +173,7 @@ function App() {
     })();
   }, [runAutoConfirmOnce, addTransactionIfAbsent, logActivity]);
   const { goals, addGoal, editGoal, removeGoal, restoreGoal } = useGoals();
+  const board = useQuests(preferences, updatePreferences, goals, accounts, message => showToast(message, undefined, true));
   const {
     debts, addDebt, editDebt, removeDebt, restoreDebt,
     paymentsFor, addPayment, editPayment, removePayment,
@@ -198,6 +200,7 @@ function App() {
   }, []);
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [showTripForm, setShowTripForm] = useState(false);
   const [showActionMenu, setShowActionMenu] = useState(false);
   const [showTransactionForm, setShowTransactionForm] = useState<{ type: 'income' | 'expense' } | null>(null);
   const [quickAddData, setQuickAddData] = useState<ParsedTransaction | null>(null);
@@ -233,17 +236,9 @@ function App() {
   const [showRuleForm, setShowRuleForm] = useState(false);
   const [editingRule, setEditingRule] = useState<Rule | null>(null);
   const { rules, addRule, editRule, removeRule } = useRules();
-  const [pendingSharedTrip, setPendingSharedTrip] = useState<Trip | null>(null);
+  const [pendingSharedTrip, setPendingSharedTrip] = useState<Trip | null>(getSharedTripFromUrl);
   const [activityView, setActivityView] = useState<ActivityViewState | null>(null);
   const [adjustTarget, setAdjustTarget] = useState<AdjustTarget | null>(null);
-
-  useEffect(() => {
-    if (loading) return;
-    const shared = getSharedTripFromUrl();
-    if (shared) {
-      setPendingSharedTrip(shared);
-    }
-  }, [loading]);
 
   const handleAcceptSharedTrip = useCallback(() => {
     if (!pendingSharedTrip) return;
@@ -265,10 +260,43 @@ function App() {
     window.history.replaceState(null, '', window.location.pathname);
   }, []);
 
-  const handleNewTrip = useCallback(() => {
+  function changeTab(tab: TabId) {
+    setActiveTab(tab);
+    setSelectedAccountId(null);
+    setActivityView(null);
+    setAdjustTarget(null);
+    if (activeTrip) setActiveTrip(null);
+    setShowTripForm(false);
+    setShowCashflowForecast(false);
+    setShowPlannedPayments(false);
+    setShowBudgetList(false);
+    setShowGoalList(false);
+    setShowDebtList(false);
+    setSelectedDebtId(null);
+    setShowInstallmentList(false);
+    setShowPayrollList(false);
+    setSelectedEmployee(null);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  function handleNewTrip() {
     setShowActionMenu(false);
-    setActiveTab('plan');
-  }, []);
+    changeTab('plan');
+    setShowTripForm(true);
+  }
+
+  function openSettings() {
+    setShowSettings(true);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }
+
+  const questProps = {
+    board,
+    onSettings: openSettings,
+    onNewGoal: () => { setEditingGoal(null); setShowGoalForm(true); },
+    onManageGoals: () => { changeTab('plan'); setShowGoalList(true); },
+    onSaveMoney: (goal: Goal) => setAdjustTarget({ kind: 'goal', id: goal.id, direction: 'increase' }),
+  };
 
   const handleAddExpense = useCallback(() => {
     setShowActionMenu(false);
@@ -386,7 +414,7 @@ function App() {
       currency: fromAcc.currency,
       category: 'other',
       description: `Transfer to ${toAcc.name}`,
-      date: new Date().toISOString().split('T')[0] ?? '',
+      date: todayISO(),
       accountId: fromId,
       transferId: tid,
     });
@@ -396,7 +424,7 @@ function App() {
       currency: toAcc.currency,
       category: 'other-income',
       description: `Transfer from ${fromAcc.name}`,
-      date: new Date().toISOString().split('T')[0] ?? '',
+      date: todayISO(),
       accountId: toId,
       transferId: tid,
     });
@@ -864,12 +892,10 @@ function App() {
     return undoDelete(undo, logged);
   }, [removeExpense, activeTrip, logActivity, undoDelete]);
 
-  const handleOnboardingComplete = useCallback(async (prefs: { displayName: string; defaultCurrency: string; theme: ThemePreference }) => {
+  const handleOnboardingComplete = useCallback(async (prefs: Setup) => {
     setTheme(prefs.theme);
     await updatePreferences({
-      displayName: prefs.displayName,
-      defaultCurrency: prefs.defaultCurrency,
-      theme: prefs.theme,
+      ...prefs,
       onboardingComplete: true,
     });
   }, [setTheme, updatePreferences]);
@@ -914,17 +940,20 @@ function App() {
   return (
     <div className="min-h-screen bg-bg" style={{ paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
       <Header
-        activeTrip={activeTrip}
+        activeTab={activeTab}
+        onTabChange={changeTab}
+        settingsOpen={showSettings}
+        rewards={Object.keys(board.ready).length}
+        onAdd={() => setShowActionMenu(true)}
         onBack={() => {
-          if (activityView) { setActivityView(null); }
+          if (showRulesList) { setShowRulesList(false); }
           else if (showSettings) { setShowSettings(false); }
+          else if (activityView) { setActivityView(null); }
           else if (showAccountDetail) { setSelectedAccountId(null); }
           else { setActiveTrip(null); }
         }}
-        onOpenSettings={() => setShowSettings(true)}
-        showTripNav={showTripNav}
-        showBackNav={showAccountDetail || showSettings}
-        backLabel={showSettings ? 'Settings' : selectedAccount?.name}
+        onOpenSettings={openSettings}
+        backLabel={showSettings ? 'Settings' : showAccountDetail ? selectedAccount?.name : showTripNav ? activeTrip?.name : undefined}
         privacyMode={privacyMode}
         onTogglePrivacy={togglePrivacyMode}
       />
@@ -939,7 +968,8 @@ function App() {
         />
       )}
 
-      <main className={showSettings ? '' : 'pb-20'}>
+      <main className={showSettings ? '' : 'main-content'}>
+        {!showSettings && activeTab === 'quests' && <QuestBoard {...questProps} />}
         {showSettings && !showRulesList && (
           <SettingsScreen
             preferences={preferences}
@@ -985,6 +1015,11 @@ function App() {
         )}
         {!showSettings && activeTab === 'home' && (
           <HomeDashboard
+            {...questProps}
+            onShowQuests={() => changeTab('quests')}
+            onShowHistory={() => changeTab('history')}
+            onAddIncome={handleAddIncome}
+            onAddExpense={handleAddExpense}
             displayName={preferences.displayName}
             transactions={transactions}
             defaultCurrency={preferences.defaultCurrency}
@@ -1011,7 +1046,8 @@ function App() {
           ) : (
             <WalletTab
               accounts={accounts}
-              netWorth={netWorth}
+              exchangeRates={exchangeRates.rates}
+              rateSource={exchangeRates.source}
               defaultCurrency={preferences.defaultCurrency}
               onAddAccount={handleAddAccount}
               onSelectAccount={setSelectedAccountId}
@@ -1140,6 +1176,8 @@ function App() {
             />
           ) : (
             <PlanTab
+              showTripForm={showTripForm}
+              setShowTripForm={setShowTripForm}
               trips={state.trips}
               activeTrip={activeTrip}
               deletedTrips={deletedTrips}
@@ -1185,23 +1223,11 @@ function App() {
             onEdit={handleEditTransaction}
             onDelete={handleDeleteTransaction}
             onImport={addTransactions}
+            onAddExpense={handleAddExpense}
             showToast={showToast}
           />
         )}
       </main>
-
-      {!showSettings && (
-        <BottomTabBar
-          activeTab={activeTab}
-          onTabChange={(tab) => {
-            setActiveTab(tab);
-            if (tab !== 'wallet') setSelectedAccountId(null);
-            if (tab !== 'plan') { setActivityView(null); setAdjustTarget(null); setActiveTrip(null); setShowCashflowForecast(false); setShowPlannedPayments(false); setShowBudgetList(false); setShowGoalList(false); setShowDebtList(false); setSelectedDebtId(null); setShowInstallmentList(false); setShowPayrollList(false); setSelectedEmployee(null); }
-          }}
-          onFabClick={() => setShowActionMenu(!showActionMenu)}
-          fabOpen={showActionMenu}
-        />
-      )}
 
       {showActionMenu && (
         <ActionMenu
@@ -1228,6 +1254,7 @@ function App() {
 
       {showAddAccountFlow && (
         <AddAccountFlow
+          defaultCurrency={preferences.defaultCurrency}
           onSave={handleSaveAccount}
           onCancel={() => { setShowAddAccountFlow(false); setEditingAccount(null); }}
           editingAccount={editingAccount ?? undefined}
@@ -1337,6 +1364,7 @@ function App() {
 
       {showGoalForm && (
         <GoalForm
+          defaultCurrency={preferences.defaultCurrency}
           accounts={accounts}
           onSave={handleSaveGoal}
           onCancel={() => { setShowGoalForm(false); setEditingGoal(null); }}

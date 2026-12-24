@@ -1,6 +1,7 @@
-import { useState, useCallback, useRef, useEffect } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { ChevronDown, X } from 'lucide-react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
+import { todayISO } from '../utils/dates';
 import { CURRENCIES } from '../utils/currencies';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES } from '../utils/categories';
 import { parseAmountInput, isKNotation, validateAmountInput, amountErrorMessage } from '../utils/amountParser';
@@ -76,8 +77,8 @@ export default function TransactionForm({
   const [amount, setAmount] = useState(editingTransaction ? String(editingTransaction.amount) : quickAddData ? String(quickAddData.amount) : '');
   const [currency, setCurrency] = useState(editingTransaction?.currency ?? defaultCurrency);
   const [description, setDescription] = useState(editingTransaction?.description ?? quickAddData?.description ?? '');
-  const [category, setCategory] = useState(editingTransaction?.category ?? quickAddData?.category ?? categories[0]?.value ?? 'other');
-  const [date, setDate] = useState(editingTransaction?.date ?? (() => new Date().toISOString().split('T')[0] ?? ''));
+  const [chosenCategory, setCategory] = useState(editingTransaction?.category ?? quickAddData?.category);
+  const [date, setDate] = useState(editingTransaction?.date ?? todayISO);
   const [accountId, setAccountId] = useState<string | undefined>(editingTransaction?.accountId);
   const [budgetId, setBudgetId] = useState<string | undefined>(editingTransaction?.budgetId);
   const [isRecurring, setIsRecurring] = useState(editingTransaction?.isRecurring ?? false);
@@ -91,21 +92,15 @@ export default function TransactionForm({
   const [repeatsForever, setRepeatsForever] = useState(!editingTransaction?.recurringEndDate);
   const [showCurrencyDropdown, setShowCurrencyDropdown] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
-  const [categoryManuallySet, setCategoryManuallySet] = useState(!!editingTransaction || !!quickAddData?.category);
   const recurringOptionsRef = useRef<HTMLDivElement>(null);
   const dismissValidation = useCallback(() => setValidationError(null), []);
   const isEditing = !!editingTransaction;
   const { rules } = useRules();
 
-  // Auto-pick category from user rules while description changes, but only
-  // until the user manually overrides — then leave their choice alone.
-  useEffect(() => {
-    if (categoryManuallySet) return;
-    const match = matchRule(description, type, accountId, rules);
-    if (!match) return;
-    if (!categories.some((c) => c.value === match.category)) return;
-    if (match.category !== category) setCategory(match.category);
-  }, [description, type, accountId, rules, categoryManuallySet, category, categories]);
+  // Manual, scanned, edited and quick-add choices take precedence over a live rule.
+  const match = chosenCategory ? null : matchRule(description, type, accountId, rules);
+  const suggested = match && categories.find(c => c.value === match.category);
+  const category = chosenCategory ?? suggested?.value ?? categories[0]?.value ?? 'other';
 
   const handleScanApply = useCallback((result: ScanResult) => {
     if (result.amount) setAmount(result.amount);
@@ -115,7 +110,6 @@ export default function TransactionForm({
       const validCat = categories.find((c) => c.value === result.category);
       if (validCat) {
         setCategory(validCat.value);
-        setCategoryManuallySet(true);
       }
     }
   }, [categories]);
@@ -262,7 +256,8 @@ export default function TransactionForm({
                 <button
                   key={cat.value}
                   type="button"
-                  onClick={() => { setCategory(cat.value); setCategoryManuallySet(true); }}
+                  onClick={() => setCategory(cat.value)}
+                  aria-pressed={category === cat.value}
                   className={`px-3 py-1.5 rounded-xl text-sm transition-all ${
                     category === cat.value
                       ? 'bg-primary text-white font-medium'
@@ -304,6 +299,7 @@ export default function TransactionForm({
                 ACCOUNT (OPTIONAL)
               </div>
               <select
+                aria-label="Transaction account"
                 value={accountId ?? ''}
                 onChange={(e) => setAccountId(e.target.value || undefined)}
                 className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary appearance-none select-chevron"

@@ -1,4 +1,5 @@
 import sharp from 'sharp';
+import { Buffer } from 'node:buffer';
 import { readFileSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -14,9 +15,9 @@ function createIconSvg(size) {
   const padding = Math.round(size * 0.15);
   const innerSize = size - padding * 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <rect width="${size}" height="${size}" rx="${Math.round(size * 0.2)}" fill="#1e1e2e"/>
+    <rect width="${size}" height="${size}" rx="${Math.round(size * 0.2)}" fill="#0a0e16"/>
     <g transform="translate(${padding}, ${padding})">
-      <svg width="${innerSize}" height="${innerSize}" viewBox="0 0 48 46">${svg.toString().replace(/<\?xml[^?]*\?>/, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')}</svg>
+      <svg width="${innerSize}" height="${innerSize}" viewBox="0 0 40 40" fill="#bef85d">${svg.toString().replace(/<\?xml[^?]*\?>/, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')}</svg>
     </g>
   </svg>`;
 }

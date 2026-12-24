@@ -14,6 +14,7 @@ interface HistoryTabProps {
   displayName: string;
   onEdit?: (transaction: Transaction) => void;
   onDelete?: (id: string) => (() => void) | undefined; // returns the Undo
+  onAddExpense: () => void;
   onImport?: (txns: Omit<Transaction, 'id' | 'createdAt'>[]) => Promise<unknown>;
   showToast?: (message: string, onUndo?: () => void) => string;
 }
@@ -31,7 +32,7 @@ function getDateLabel(dateStr: string, todayStr: string, yesterdayStr: string): 
   return `${weekday}, ${month} ${day}`;
 }
 
-export default function HistoryTab({ transactions, accounts, defaultCurrency, displayName, onEdit, onDelete, onImport, showToast }: HistoryTabProps) {
+export default function HistoryTab({ transactions, accounts, defaultCurrency, displayName, onEdit, onDelete, onAddExpense, onImport, showToast }: HistoryTabProps) {
   const [search, setSearch] = useState('');
   const [filter, setFilter] = useState<FilterType>('all');
   const [showExportSheet, setShowExportSheet] = useState(false);
@@ -89,9 +90,9 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
   const hasNoResults = !hasNoTransactions && filteredTransactions.length === 0;
 
   return (
-    <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-fade-in">
+    <div className="workspace history animate-fade-in">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="page-title">
         <h1 className="text-2xl font-bold text-text-primary tracking-tight" data-heading>
           History
         </h1>
@@ -100,20 +101,20 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
             <button
               type="button"
               onClick={() => setShowImportSheet(true)}
-              aria-label="Import transactions"
-              className="w-9 h-9 flex items-center justify-center rounded-xl text-text-secondary hover:text-primary active:opacity-60 transition-colors"
+              aria-label="Import transactions" title="Import transactions"
+              className="history-tool"
             >
-              <Upload size={18} />
+              <Upload size={17} /> Import
             </button>
           )}
           {transactions.length > 0 && (
             <button
               type="button"
               onClick={() => setShowExportSheet(true)}
-              aria-label="Export statement"
-              className="w-9 h-9 flex items-center justify-center rounded-xl text-text-secondary hover:text-primary active:opacity-60 transition-colors"
+              aria-label="Export statement" title="Export statement"
+              className="history-tool"
             >
-              <Download size={18} />
+              <Download size={17} /> Export
             </button>
           )}
         </div>
@@ -142,17 +143,13 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
       </div>
 
       {/* Filter pills */}
-      <div className="flex gap-2 mt-3">
+      <div className="quest-filters mt-4" role="group" aria-label="Transaction type">
         {(['all', 'income', 'expense'] as const).map((type) => (
           <button
             key={type}
             type="button"
             onClick={() => setFilter(type)}
-            className={
-              filter === type
-                ? 'bg-primary text-white rounded-xl px-4 py-1.5 text-xs font-semibold'
-                : 'bg-surface-light border border-border rounded-xl px-4 py-1.5 text-xs text-text-secondary'
-            }
+            aria-pressed={filter === type}
           >
             {type === 'all' ? 'All' : type === 'income' ? 'Income' : 'Expense'}
           </button>
@@ -161,13 +158,11 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
 
       {/* Empty state: no transactions at all */}
       {hasNoTransactions && (
-        <div className="min-h-[50vh] flex items-center justify-center">
+        <div className="min-h-[38vh] flex items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-center">
-            <Inbox size={40} className="text-text-secondary opacity-50" />
+            <Inbox size={40} className="text-primary" />
             <h2 className="text-lg font-semibold text-text-primary">No transactions yet</h2>
-            <p className="text-sm text-text-secondary">
-              Tap + to add your first expense or income
-            </p>
+            <button className="primary-btn" onClick={onAddExpense}>Add expense</button>
             {onImport && (
               <button
                 type="button"
