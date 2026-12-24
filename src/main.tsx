@@ -6,6 +6,7 @@ import '@fontsource-variable/space-grotesk'
 import './index.css'
 import './adventure.css'
 import './workspace.css'
+import './rewards.css'
 import App from './App'
 
 createRoot(document.getElementById('root')!).render(

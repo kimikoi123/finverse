@@ -7,6 +7,13 @@ import {
   ChevronRight,
   CircleCheck,
   ClipboardCheck,
+  Coins,
+  ListChecks,
+  Map as MapIcon,
+  Medal,
+  PieChart,
+  Shirt,
+  ShoppingBag,
   Flag,
   Plus,
   ReceiptText,
@@ -20,7 +27,10 @@ import {
 } from 'lucide-react';
 import type { Goal, QuestProgress } from '../types';
 import type { QuestBoardModel } from '../hooks/useQuests';
-import { companions } from '../utils/companions';
+import AdventureMap from './AdventureMap';
+import { CompanionArt } from './CompanionArt';
+import { BadgeCollection, BadgeIcon, RewardShop, Wardrobe } from './CompanionRewards';
+import { coinsFor } from '../utils/adventure';
 import { goalProgress, levelSize, type Quest } from '../utils/quests';
 import { formatCurrency } from '../utils/currencies';
 import { parseISODateLocal } from '../utils/dates';
@@ -31,7 +41,8 @@ interface Props {
   onNewGoal: () => void;
   onManageGoals: () => void;
   onSaveMoney: (goal: Goal) => void;
-  onSettings: () => void;
+  onManageBudgets: () => void;
+  onOpenAccount: (id: string) => void;
 }
 
 const icons = {
@@ -41,26 +52,46 @@ const icons = {
   calendar: CalendarCheck2,
   goal: Trophy,
   custom: Flag,
+  budget: PieChart,
 };
-const filters = ['All', 'Daily', 'Weekly', 'Milestones', 'Completed'] as const;
+const filters = ['All', 'Daily', 'Weekly', 'Monthly', 'Milestones', 'Completed'] as const;
 
-function Player({ board, onSettings }: Pick<Props, 'board' | 'onSettings'>) {
+const sections = [
+  { name: 'Board', title: 'Quest board', icon: ListChecks },
+  { name: 'Map', title: 'Adventure map', icon: MapIcon },
+  { name: 'Badges', title: 'Badges', icon: Medal },
+  { name: 'Outfits', title: 'Companion outfits', icon: Shirt },
+  { name: 'Shop', title: 'Reward shop', icon: ShoppingBag },
+] as const;
+
+function Player({ board, onOutfits }: { board: QuestBoardModel; onOutfits: () => void }) {
   const { preferences, xp, level, checkIns, rank } = board;
-  const buddy = companions[preferences.companion ?? 'ren'];
+  const { pinned, scene } = board.adventure;
   return (
-    <section className="player art-panel">
-      <button onClick={onSettings} aria-label="Change companion in Settings" title="Change companion in Settings">
-        <img className={'buddy ' + buddy.id} src={'/art/' + buddy.id + '.webp'} alt={buddy.name} />
+    <section className="player art-panel" data-scene={scene.id}>
+      <button onClick={onOutfits} aria-label="Change companion or outfit" title="Change companion or outfit">
+        <CompanionArt board={board} />
       </button>
       <div className="player-copy">
         <div className="eyebrow">
           <Sparkles size={15} /> Level {level}
         </div>
-        <h2 className="truncate">{preferences.displayName}</h2>
-        <p className="flex items-center gap-1.5 text-sm text-amber-200">
-          <Award size={16} />
-          {rank}
-        </p>
+        <div className="player-name">
+          <h2 className="truncate">{preferences.displayName}</h2>
+          <p className="flex items-center gap-1.5 text-sm text-amber-200">
+            {pinned ? (
+              <>
+                <BadgeIcon badge={pinned} size={16} />
+                {pinned.title}
+              </>
+            ) : (
+              <>
+                <Award size={16} />
+                {rank}
+              </>
+            )}
+          </p>
+        </div>
         <div className="progress-track mt-5 mb-2">
           <div style={{ width: ((xp % levelSize) / levelSize) * 100 + '%' }} />
         </div>
@@ -76,14 +107,31 @@ function Player({ board, onSettings }: Pick<Props, 'board' | 'onSettings'>) {
   );
 }
 
-export function Campaign({ board, onNewGoal, onManageGoals, onSaveMoney }: Omit<Props, 'onSettings'>) {
+export function Campaign({
+  board,
+  onNewGoal,
+  onManageGoals,
+  onSaveMoney,
+  onMap,
+  onOpenAccount,
+}: Pick<Props, 'board' | 'onNewGoal' | 'onManageGoals' | 'onSaveMoney'> & {
+  onMap?: () => void;
+  onOpenAccount?: Props['onOpenAccount'];
+}) {
   const { featured: goal, goals, accounts } = board;
   const stats = goal && goalProgress(goal, accounts);
   const canAdd = goal && stats?.valid && !stats.linked && stats.percent < 100;
   return (
     <section className="campaign art-panel">
-      <div className="eyebrow">
-        <Flag size={15} /> Main quest
+      <div className="flex justify-between items-center">
+        <div className="eyebrow">
+          <Flag size={15} /> Main quest
+        </div>
+        {onMap && (
+          <button className="map-link" onClick={onMap}>
+            <MapIcon size={15} /> View map
+          </button>
+        )}
       </div>
       {goal && stats ? (
         <>
@@ -109,13 +157,18 @@ export function Campaign({ board, onNewGoal, onManageGoals, onSaveMoney }: Omit<
                 {formatCurrency(stats.saved, goal.currency)} of {formatCurrency(goal.targetAmount, goal.currency)}{' '}
                 saved
               </p>
-              <div className="flex gap-2 items-center my-3">
+              <div className="goal-meter flex gap-2 items-center my-3">
                 <div className="progress-track flex-1">
                   <div style={{ width: stats.percent + '%' }} />
                 </div>
                 <b className="text-xs">{stats.percent}%</b>
               </div>
-              <p className="text-slate-200">
+              <p
+                className={
+                  'text-slate-200' +
+                  (!stats.linked && !goal.deadline && stats.percent < 100 ? ' milestone-tip' : '')
+                }
+              >
                 {stats.percent >= 100
                   ? 'Goal reached!'
                   : stats.linked
@@ -137,6 +190,11 @@ export function Campaign({ board, onNewGoal, onManageGoals, onSaveMoney }: Omit<
             {canAdd && (
               <button className="bright-btn" onClick={() => onSaveMoney(goal)}>
                 <Plus size={16} /> Add money
+              </button>
+            )}
+            {stats.valid && stats.linked && onOpenAccount && (
+              <button className="bright-btn" onClick={() => onOpenAccount(stats.linked!.id)}>
+                View account
               </button>
             )}
             <button className="ghost-btn" onClick={onManageGoals}>
@@ -162,11 +220,13 @@ function QuestRow({
   board,
   onDelete,
   onGoal,
+  onBudgets,
 }: {
   quest: Quest;
   board: QuestBoardModel;
   onDelete?: (id: string) => void;
   onGoal?: () => void;
+  onBudgets?: () => void;
 }) {
   const { id, title, kind, xp, done, hint, manual, customId, icon } = quest;
   const claimed = Boolean(board.state.claims[id]);
@@ -189,10 +249,18 @@ function QuestRow({
         <span className="flex flex-col gap-1 min-w-0 grow">
           <b>{title}</b>
           <span className="quest-hint">{hint}</span>
+          {quest.progress && !done && (
+            <span className="task-progress" aria-hidden="true">
+              <span style={{ width: (quest.progress.count / quest.progress.target) * 100 + '%' }} />
+            </span>
+          )}
           <span className="quest-tags">
             <span>{kind}</span>
             <span>
               <Star size={13} fill="currentColor" /> +{xp} XP
+            </span>
+            <span className="quest-coins">
+              <Coins size={13} /> +{coinsFor(xp)} <span className="sr-only">coins</span>
             </span>
             {done && (
               <span>
@@ -205,6 +273,11 @@ function QuestRow({
         </span>
         {goalLink && <ChevronRight size={17} className="shrink-0 text-text-secondary" />}
       </Action>
+      {icon === 'budget' && onBudgets && (
+        <button className="budget-link" onClick={onBudgets}>
+          Open budgets <ChevronRight size={14} />
+        </button>
+      )}
       {customId && onDelete && (
         <button
           className="icon-btn hover:text-danger"
@@ -227,7 +300,12 @@ function Rewards({ board }: { board: QuestBoardModel }) {
       <span>
         Claim {count} reward{count > 1 ? 's' : ''}
       </span>
-      <strong className="ml-auto">+{board.available} XP</strong>
+      <strong className="ml-auto">
+        +{board.available} XP{' '}
+        <span>
+          <Coins size={14} /> +{board.rewardCoins} <span className="sr-only">coins</span>
+        </span>
+      </strong>
       <ArrowRight size={17} />
     </button>
   );
@@ -273,131 +351,189 @@ export function DailyQuests({ board, onOpen }: { board: QuestBoardModel; onOpen:
 
 export default function QuestBoard(props: Props) {
   const { board, onNewGoal, onManageGoals } = props;
+  const [section, setSection] = useState<(typeof sections)[number]>(sections[0]);
+  const open = (name: typeof section.name) => {
+    setSection(sections.find((s) => s.name === name) ?? sections[0]);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  };
   const [filter, setFilter] = useState<(typeof filters)[number]>('All');
   const [adding, setAdding] = useState(false);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [frequency, setFrequency] = useState<QuestProgress['custom'][number]['frequency']>('once');
   const { quests, state } = board;
-  const completed = Object.entries({ ...state.claims, ...board.ready }).sort(([, a], [, b]) =>
-    b.date.localeCompare(a.date),
-  );
+  const monthly = quests.filter((q) => q.kind === 'Monthly');
+  const completed =
+    filter === 'Completed'
+      ? Object.entries({ ...state.claims, ...board.ready }).sort(([, a], [, b]) => b.date.localeCompare(a.date))
+      : [];
   const visible = quests.filter(
     (q) => filter === 'All' || filter === q.kind || (filter === 'Milestones' && q.kind === 'Milestone'),
   );
 
   return (
     <div className="workspace animate-fade-in">
-      <div className="page-title">
-        <h1>Quest board</h1>
-        <button className="primary-btn" onClick={() => setAdding(!adding)} aria-expanded={adding}>
-          {adding ? <X size={17} /> : <Plus size={17} />}
-          {adding ? 'Cancel' : 'New quest'}
+      <div className="page-title quest-heading">
+        <h1>{section.title}</h1>
+        <button
+          className="coin-total"
+          onClick={() => open('Shop')}
+          aria-label={board.adventure.coins + ' coins, open reward shop'}
+        >
+          <Coins size={18} /> {board.adventure.coins} <span>coins</span>
         </button>
+        {section.name === 'Board' && (
+          <button className="primary-btn" onClick={() => setAdding(!adding)} aria-expanded={adding}>
+            {adding ? <X size={17} /> : <Plus size={17} />}
+            {adding ? 'Cancel' : 'New quest'}
+          </button>
+        )}
       </div>
-      <div className={adding ? 'board-layout adding' : 'board-layout'}>
-        <div className="grid gap-5 content-start min-w-0">
-          <Player board={board} onSettings={props.onSettings} />
+      <div className="quest-nav" role="group" aria-label="Quest pages">
+        {sections.map(({ name, icon: Icon }) => (
+          <button key={name} onClick={() => open(name)} aria-pressed={name === section.name}>
+            <Icon size={18} /> {name}
+          </button>
+        ))}
+      </div>
+      {section.name === 'Map' && (
+        <AdventureMap key={board.featured?.id} board={board}>
           <Campaign {...props} />
-        </div>
-        <section className="min-w-0">
-          {adding && (
-            <form
-              className="new-quest animate-slide-up"
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!title.trim()) return;
-                void board.add(title.trim(), frequency);
-                setAdding(false);
-                setFilter(frequency === 'once' ? 'Milestones' : frequency === 'daily' ? 'Daily' : 'Weekly');
-                setTitle('');
-              }}
-            >
-              <label className="font-semibold" htmlFor="new-quest">
-                Personal quest
-              </label>
-              <input
-                id="new-quest"
-                autoFocus
-                required
-                maxLength={90}
-                placeholder="e.g. Pack lunch for work"
-                value={title}
-                onChange={(e) => setTitle(e.target.value)}
-              />
-              <div className="flex gap-2">
-                <select
-                  aria-label="Quest frequency"
-                  value={frequency}
-                  onChange={(e) => setFrequency(e.target.value as typeof frequency)}
-                >
-                  <option value="once">One-time milestone</option>
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                </select>
-                <button disabled={!title.trim()} className="primary-btn">
-                  Add quest
-                </button>
-              </div>
-              <button
-                type="button"
-                className="text-left text-primary font-semibold"
-                onClick={() => {
+          <Rewards board={board} />
+        </AdventureMap>
+      )}
+      {section.name === 'Badges' && <BadgeCollection board={board} />}
+      {section.name === 'Outfits' && <Wardrobe board={board} />}
+      {section.name === 'Shop' && <RewardShop board={board} />}
+      {section.name === 'Board' && (
+        <div className={adding ? 'board-layout adding' : 'board-layout'}>
+          <div className="grid gap-5 content-start min-w-0">
+            <Player board={board} onOutfits={() => open('Outfits')} />
+            <Campaign {...props} onMap={() => open('Map')} />
+          </div>
+          <section className="min-w-0">
+            {adding && (
+              <form
+                className="new-quest animate-slide-up"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!title.trim()) return;
+                  void board.add(title.trim(), frequency);
                   setAdding(false);
-                  onNewGoal();
+                  setFilter(
+                    frequency === 'once'
+                      ? 'Milestones'
+                      : frequency === 'daily'
+                        ? 'Daily'
+                        : frequency === 'monthly'
+                          ? 'Monthly'
+                          : 'Weekly',
+                  );
+                  setTitle('');
                 }}
               >
-                Track a savings amount instead →
-              </button>
-            </form>
-          )}
-          <div className="quest-filters" role="group" aria-label="Filter quests">
-            {filters.map((f) => (
-              <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>
-                {f}
-              </button>
-            ))}
-          </div>
-          <div className="grid gap-3">
-            <Rewards board={board} />
-            {filter === 'Completed' ? (
-              completed.length === 0 ? (
-                <p className="text-sm text-text-secondary py-8 text-center">Check off a quest to see it here.</p>
-              ) : (
-                completed.map(([id, reward]) => (
-                  <div key={id} className="flex gap-3 items-center text-sm border-b border-border py-3">
-                    <ShieldCheck size={22} className="shrink-0 text-success" />
-                    <div className="flex-1 min-w-0 wrap-anywhere">
-                      <b>{reward.title}</b>
-                      <p className="text-xs text-text-secondary">
-                        {reward.date} · {state.claims[id] ? 'Claimed' : 'Ready to claim'}
-                      </p>
-                    </div>
-                    <span className="text-accent font-semibold">+{reward.xp} XP</span>
-                  </div>
-                ))
-              )
-            ) : (
-              visible.map((quest) => (
-                <QuestRow
-                  key={quest.id}
-                  quest={quest}
-                  board={board}
-                  onDelete={setDeleting}
-                  onGoal={
-                    quest.goalId
-                      ? onManageGoals
-                      : () => {
-                          setAdding(false);
-                          onNewGoal();
-                        }
-                  }
+                <label className="font-semibold" htmlFor="new-quest">
+                  Personal quest
+                </label>
+                <input
+                  id="new-quest"
+                  autoFocus
+                  required
+                  maxLength={90}
+                  placeholder="e.g. Pack lunch for work"
+                  value={title}
+                  onChange={(e) => setTitle(e.target.value)}
                 />
-              ))
+                <div className="flex gap-2">
+                  <select
+                    aria-label="Quest frequency"
+                    value={frequency}
+                    onChange={(e) => setFrequency(e.target.value as typeof frequency)}
+                  >
+                    <option value="once">One-time milestone</option>
+                    <option value="daily">Daily</option>
+                    <option value="weekly">Weekly</option>
+                    <option value="monthly">Monthly</option>
+                  </select>
+                  <button disabled={!title.trim()} className="primary-btn">
+                    Add quest
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  className="text-left text-primary font-semibold"
+                  onClick={() => {
+                    setAdding(false);
+                    onNewGoal();
+                  }}
+                >
+                  Track a savings amount instead →
+                </button>
+              </form>
             )}
-          </div>
-        </section>
-      </div>
+            <div className="quest-filters" role="group" aria-label="Filter quests">
+              {filters.map((f) => (
+                <button key={f} aria-pressed={f === filter} onClick={() => setFilter(f)}>
+                  {f}
+                </button>
+              ))}
+            </div>
+            <div className="grid gap-3">
+              <Rewards board={board} />
+              {filter === 'Monthly' && (
+                <div className="month-banner">
+                  <CalendarCheck2 size={24} />
+                  <div>
+                    <h2>
+                      {parseISODateLocal(board.today).toLocaleDateString('en-US', { month: 'long' })} challenges
+                    </h2>
+                    <p>New challenges on the 1st. Earned rewards carry over.</p>
+                  </div>
+                  <b>
+                    {monthly.filter((q) => q.done).length} / {monthly.length}
+                  </b>
+                </div>
+              )}
+              {filter === 'Completed' ? (
+                completed.length === 0 ? (
+                  <p className="text-sm text-text-secondary py-8 text-center">Check off a quest to see it here.</p>
+                ) : (
+                  completed.map(([id, reward]) => (
+                    <div key={id} className="flex gap-3 items-center text-sm border-b border-border py-3">
+                      <ShieldCheck size={22} className="shrink-0 text-success" />
+                      <div className="flex-1 min-w-0 wrap-anywhere">
+                        <b>{reward.title}</b>
+                        <p className="text-xs text-text-secondary">
+                          {reward.date} · {state.claims[id] ? 'Claimed' : 'Ready to claim'}
+                        </p>
+                      </div>
+                      <span className="text-accent font-semibold">+{reward.xp} XP</span>
+                    </div>
+                  ))
+                )
+              ) : (
+                visible.map((quest) => (
+                  <QuestRow
+                    key={quest.id}
+                    quest={quest}
+                    board={board}
+                    onDelete={setDeleting}
+                    onBudgets={props.onManageBudgets}
+                    onGoal={
+                      quest.goalId
+                        ? onManageGoals
+                        : () => {
+                            setAdding(false);
+                            onNewGoal();
+                          }
+                    }
+                  />
+                ))
+              )}
+            </div>
+          </section>
+        </div>
+      )}
       {deleting && (
         <ConfirmDialog
           title="Delete personal quest?"

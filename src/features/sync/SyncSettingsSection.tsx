@@ -102,7 +102,7 @@ export default function SyncSettingsSection() {
           {!sync.hasIdentity ? (
             <>
               <div className="py-2.5 px-4 border-b border-border bg-surface-light/40">
-                <p className="text-[11px] text-text-secondary/80 leading-relaxed">
+                <p className="text-[11px] text-text-secondary leading-relaxed">
                   Finverse works fully offline. Sync is optional — enable it only if you want the
                   same data on more than one device. Your data stays on this device until you opt in.
                 </p>

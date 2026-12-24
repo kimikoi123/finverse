@@ -43,12 +43,25 @@ export function formatCurrency(amount: number, currencyCode: string): string {
   return formatCurrencyRaw(amount, currencyCode);
 }
 
+function usesWholeUnits(currencyCode: string) {
+  return ['JPY', 'KRW', 'IDR', 'VND'].includes(currencyCode);
+}
+
+// A rounded-down shortfall could leave a user just short of the milestone.
+export function formatSavingsGap(amount: number, currencyCode: string): string {
+  const scale = usesWholeUnits(currencyCode) ? 1 : 100;
+  // Remove fractional noise from subtracting two near-identical balances
+  // before rounding up to the next cent (or whole unit).
+  const units = Number((amount * scale).toFixed(6));
+  return formatCurrency(Math.ceil(units) / scale, currencyCode);
+}
+
 export function formatCurrencyRaw(amount: number, currencyCode: string): string {
   const currency = CURRENCIES[currencyCode];
   if (!currency) return `${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
   // For currencies with large values, no decimals
-  if (['JPY', 'KRW', 'IDR', 'VND'].includes(currencyCode)) {
+  if (usesWholeUnits(currencyCode)) {
     return `${currency.symbol}${Math.round(amount).toLocaleString()}`;
   }
   return `${currency.symbol}${amount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
