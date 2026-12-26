@@ -125,7 +125,7 @@ export default function SpendingHeatmap({
               <CalendarDays size={15} className="text-primary" />
             </div>
             <p className="text-sm font-semibold">
-              Spending heatmap
+              Spending calendar
             </p>
           </div>
           <div className="flex items-center gap-1">

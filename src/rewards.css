@@ -1,7 +1,7 @@
 /* Quest navigation and rewards */
 .quest-heading { margin-bottom: 16px; }
 .quest-heading h1 { flex: 1; }
-.quest-nav, .quest-nav button, .coin-total, .map-link, .budget-link, .month-banner, .reward-btn strong, .reward-btn strong span {
+.quest-nav, .quest-nav button, .coin-total, .map-link, .budget-link, .reward-btn strong, .reward-btn strong span {
   display: flex;
   align-items: center;
   gap: 7px;
@@ -40,18 +40,12 @@
   padding: 8px 10px;
 }
 .map-link:hover { background: #4a2d1a; }
-.quest-row:has(.budget-link) { flex-wrap: wrap; }
-.quest-row:has(.budget-link) .quest-action { flex-basis: 100%; padding-bottom: 5px; }
-.budget-link { color: var(--primary); font-size: 13px; font-weight: 640; margin: 0 14px 6px auto; padding: 8px; }
+.budget-link { color: var(--primary); font-size: 13px; font-weight: 640; padding: 8px; }
 .budget-link:hover { text-decoration: underline; }
-.task-progress { width: min(100%, 220px); border-radius: 5px; background: var(--surface-lighter); margin-block: 3px; }
-.task-progress span { display: block; height: 5px; border-radius: inherit; background: var(--grad-meter); }
+.task-progress { display: flex; align-items: center; gap: 10px; font-size: 12px; white-space: nowrap; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.task-progress > span { flex: 1; max-width: 220px; height: 5px; border-radius: 5px; background: var(--surface-lighter); }
+.task-progress > span > span { display: block; height: 100%; border-radius: inherit; background: var(--grad-meter); }
 .quest-tags .quest-coins { color: var(--accent); }
-.month-banner { gap: 12px; padding: 12px; color: var(--primary); }
-.month-banner h2 { font: 700 19px var(--display); }
-.month-banner p { color: var(--text-secondary); font-size: 13px; margin-top: 4px; }
-.month-banner svg { flex-shrink: 0; }
-.month-banner b { margin-left: auto; white-space: nowrap; }
 .reward-btn strong span { gap: 4px; }
 .reward-btn strong { flex-shrink: 0; font-size: 13px; }
 .art-panel[data-scene="summit"] { --scene: url('/art/summit.webp'); }
@@ -281,7 +275,6 @@
 .evolve-option small { display: block; margin-top: 3px; font-weight: 450; font-size: 13px; }
 .coin-note svg { color: var(--accent); flex: none; }
 @media (min-width: 861px) and (max-width: 1040px), (max-width: 560px) {
-  .quest-filters { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
   .reward-btn strong { flex-direction: column; gap: 1px; align-items: end; font-size: 12px; }
 }
 @media (max-width: 860px) {
@@ -308,9 +301,6 @@
   .quest-heading .primary-btn, .coin-total { min-height: 38px; font-size: 13px; padding: 0 10px; gap: 5px; }
   .coin-total span { display: none; }
   .quest-nav button { flex-direction: column; gap: 6px; font-size: 12px; padding-block: 11px; }
-  .month-banner { padding: 8px; gap: 8px; }
-  .month-banner h2 { font-size: 17px; }
-  .month-banner p { font-size: 12px; }
   .quest-nav { margin-bottom: 12px; }
   .board-layout .player { padding-block: 13px; }
   .board-layout .player-copy { width: 62%; }

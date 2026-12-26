@@ -291,13 +291,14 @@ export default function CashflowForecast({
         <button
           type="button"
           onClick={onBack}
+          aria-label="Back"
           className="w-11 h-11 flex items-center justify-center rounded-xl bg-surface border border-border hover:bg-surface-hover active:scale-[0.98] transition-all shrink-0"
         >
           <ArrowLeft size={18} className="text-text-primary" />
         </button>
         <div>
           <h1 className="text-2xl font-bold text-text-primary" data-heading>
-            Cashflow Forecast
+            Cash flow forecast
           </h1>
           <p className="text-xs text-text-secondary">Next 30 days</p>
         </div>

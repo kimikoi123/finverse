@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import { inkOn } from '../../utils/accountColors';
 
 interface LogoBadgeProps {
   logo?: string;
@@ -60,8 +61,8 @@ export default function LogoBadge({
 
   return (
     <div
-      className={`${sizeClass} ${roundClass} flex items-center justify-center shrink-0 font-bold text-white`}
-      style={{ backgroundColor: color }}
+      className={`${sizeClass} ${roundClass} flex items-center justify-center shrink-0 font-bold`}
+      style={{ backgroundColor: color, color: inkOn(color) }}
     >
       {getInitials(name)}
     </div>

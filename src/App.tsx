@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useLayoutEffect, useCallback, useRef } from 'react';
 import { useTrip } from './hooks/useTrip';
 import { useExchangeRates } from './hooks/useExchangeRates';
 import { useOnlineStatus } from './hooks/useOnlineStatus';
@@ -200,6 +200,7 @@ function App() {
   }, []);
 
   const [activeTab, setActiveTab] = useState<TabId>('home');
+  const [showTrips, setShowTrips] = useState(false);
   const [showTripForm, setShowTripForm] = useState(false);
   const [showActionMenu, setShowActionMenu] = useState(false);
   const [showTransactionForm, setShowTransactionForm] = useState<{ type: 'income' | 'expense' } | null>(null);
@@ -208,6 +209,7 @@ function App() {
   const [showAddAccountFlow, setShowAddAccountFlow] = useState(false);
   const [editingAccount, setEditingAccount] = useState<Account | null>(null);
   const [selectedAccountId, setSelectedAccountId] = useState<string | null>(null);
+  const [frontAccountId, setFrontAccountId] = useState<string | null>(null);
   const [showTransferForm, setShowTransferForm] = useState(false);
   const [refreshingPrice, setRefreshingPrice] = useState(false);
   const [showBudgetList, setShowBudgetList] = useState(false);
@@ -240,6 +242,15 @@ function App() {
   const [activityView, setActivityView] = useState<ActivityViewState | null>(null);
   const [adjustTarget, setAdjustTarget] = useState<AdjustTarget | null>(null);
 
+  // A page opened from Wallet or Plan starts at its top, however far down the page before it was scrolled.
+  const openPage = [
+    selectedAccountId, showTrips, activeTrip?.id, showCashflowForecast, showPlannedPayments, showBudgetList, showGoalList,
+    showDebtList, selectedDebtId, showInstallmentList, showPayrollList, selectedEmployee?.id, activityView?.title,
+  ].join();
+  useLayoutEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'instant' }); // not returned: React would run its result as the clean-up
+  }, [openPage]);
+
   const handleAcceptSharedTrip = useCallback(() => {
     if (!pendingSharedTrip) return;
     const trip = importSharedTrip(pendingSharedTrip);
@@ -252,6 +263,7 @@ function App() {
     });
     setPendingSharedTrip(null);
     setActiveTab('plan');
+    setShowTrips(true);
     window.history.replaceState(null, '', window.location.pathname);
   }, [pendingSharedTrip, importSharedTrip, logActivity]);
 
@@ -266,6 +278,7 @@ function App() {
     setActivityView(null);
     setAdjustTarget(null);
     if (activeTrip) setActiveTrip(null);
+    setShowTrips(false);
     setShowTripForm(false);
     setShowCashflowForecast(false);
     setShowPlannedPayments(false);
@@ -282,6 +295,7 @@ function App() {
   function handleNewTrip() {
     setShowActionMenu(false);
     changeTab('plan');
+    setShowTrips(true);
     setShowTripForm(true);
   }
 
@@ -1019,8 +1033,6 @@ function App() {
             {...questProps}
             onShowQuests={() => changeTab('quests')}
             onShowHistory={() => changeTab('history')}
-            onAddIncome={handleAddIncome}
-            onAddExpense={handleAddExpense}
             displayName={preferences.displayName}
             transactions={transactions}
             defaultCurrency={preferences.defaultCurrency}
@@ -1050,6 +1062,8 @@ function App() {
               exchangeRates={exchangeRates.rates}
               rateSource={exchangeRates.source}
               defaultCurrency={preferences.defaultCurrency}
+              frontId={frontAccountId}
+              onBringForward={setFrontAccountId}
               onAddAccount={handleAddAccount}
               onSelectAccount={setSelectedAccountId}
               onReorderAccounts={reorderAccounts}
@@ -1177,6 +1191,8 @@ function App() {
             />
           ) : (
             <PlanTab
+              showTrips={showTrips}
+              setShowTrips={setShowTrips}
               showTripForm={showTripForm}
               setShowTripForm={setShowTripForm}
               trips={state.trips}
@@ -1208,8 +1224,7 @@ function App() {
               onOpenDebts={() => setShowDebtList(true)}
               onOpenInstallments={() => setShowInstallmentList(true)}
               onOpenPayroll={() => setShowPayrollList(true)}
-              activityCount={activityLog.length}
-              onOpenActivity={() => setActivityView({ title: 'Activity history' })}
+              onOpenActivity={() => setActivityView({ title: 'Change history' })}
               onOpenTripHistory={(trip) => setActivityView({ title: `${trip.name} history`, entityId: trip.id })}
               showToast={showToast}
             />

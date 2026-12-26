@@ -5,7 +5,6 @@ import type { Transaction } from '../types';
 interface AccountChartsProps {
   transactions: Transaction[];
   accountId: string;
-  accountColor: string;
 }
 
 const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -13,11 +12,9 @@ const DAY_LABELS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 function WeeklyBarChart({
   transactions,
   accountId,
-  accountColor,
 }: {
   transactions: Transaction[];
   accountId: string;
-  accountColor: string;
 }) {
   const now = new Date();
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -64,12 +61,8 @@ function WeeklyBarChart({
           return (
             <div
               key={days[i]?.toISOString()}
-              className={`flex-1 rounded-sm ${isToday ? '' : 'bg-border'}`}
-              style={{
-                height: barHeight,
-                minHeight: 2,
-                ...(isToday ? { backgroundColor: accountColor } : {}),
-              }}
+              className={`flex-1 rounded-sm ${isToday ? 'bg-primary' : 'bg-border'}`}
+              style={{ height: barHeight, minHeight: 2 }}
             />
           );
         })}
@@ -129,28 +122,21 @@ function IncomeExpenseDonut({
   const currency = monthTransactions[0]?.currency ?? 'USD';
 
   return (
-    <div className="bg-surface rounded-2xl border border-border p-4 flex flex-col items-center">
-      <div className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider mb-3 self-start">
+    <div className="bg-surface rounded-2xl border border-border p-4">
+      <div className="text-[10px] text-text-secondary font-semibold uppercase tracking-wider mb-3">
         This month
       </div>
-      <div
-        className="relative"
-        style={{
-          width: 96,
-          height: 96,
-          borderRadius: '50%',
-          background: `conic-gradient(var(--success) ${incomePercent}%, var(--danger) ${incomePercent}% 100%)`,
-        }}
-      >
-        <div className="absolute inset-2 rounded-full bg-surface flex items-center justify-center">
-          <div className="text-center">
-            <div className="text-sm font-bold text-text-primary">
-              {formatCurrency(Math.abs(net), currency)}
-            </div>
-            <div className="text-[9px] text-text-secondary">
-              NET {income >= expense ? 'IN' : 'OUT'}
-            </div>
-          </div>
+      <div className="flex items-center gap-4">
+        <div
+          className="w-16 h-16 rounded-full shrink-0"
+          style={{
+            background: `conic-gradient(var(--success) ${incomePercent}%, var(--danger) ${incomePercent}% 100%)`,
+            mask: 'radial-gradient(circle, transparent 23px, #000 24px)',
+          }}
+        />
+        <div className="min-w-0 wrap-anywhere">
+          <div className="text-xs text-text-secondary">Net {income >= expense ? 'in' : 'out'}</div>
+          <div className="font-bold text-text-primary">{formatCurrency(Math.abs(net), currency)}</div>
         </div>
       </div>
     </div>
@@ -160,17 +146,15 @@ function IncomeExpenseDonut({
 export default function AccountCharts({
   transactions,
   accountId,
-  accountColor,
 }: AccountChartsProps) {
   const accountTxns = transactions.filter((t) => t.accountId === accountId);
   if (accountTxns.length === 0) return null;
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mx-4 mt-4">
+    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6">
       <WeeklyBarChart
         transactions={transactions}
         accountId={accountId}
-        accountColor={accountColor}
       />
       <IncomeExpenseDonut
         transactions={transactions}

@@ -1,16 +1,15 @@
 import { useState, useMemo } from 'react';
-import { Pencil, Trash2, TrendingUp, Inbox, RefreshCw, ArrowDownLeft, ArrowUpRight } from 'lucide-react';
+import { Pencil, Trash2, Inbox, RefreshCw } from 'lucide-react';
 import type { Account, Transaction } from '../types';
 import { formatCurrency } from '../utils/currencies';
-import { getInstitution } from '../utils/institutions';
-import { buildCardBackground, CARD_INSET_SHADOW } from '../utils/accountColors';
+import { isInvestment as isInvestmentAccount } from '../utils/wallet';
 import { parseAmountInput } from '../utils/amountParser';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { computeForecast } from '../utils/forecast';
 import { formatDisplayDate } from '../utils/dates';
 import AccountCharts from './AccountCharts';
+import WalletCard from './WalletCard';
 import ConfirmDialog from './ui/ConfirmDialog';
-import LogoBadge from './ui/LogoBadge';
 import CategoryIcon from './ui/CategoryIcon';
 
 interface AccountDetailProps {
@@ -24,24 +23,6 @@ interface AccountDetailProps {
   onUpdatePrice: (price: number) => void;
   onRefreshCryptoPrice: () => void;
   refreshingPrice?: boolean;
-}
-
-function getTypeLabel(type: Account['type']): string {
-  switch (type) {
-    case 'debit': return 'Debit';
-    case 'credit': return 'Credit';
-    case 'ewallet': return 'E-wallet';
-    case 'stocks': return 'Stocks';
-    case 'crypto': return 'Crypto';
-    default: return type;
-  }
-}
-
-function computeDisplayBalance(account: Account): number {
-  if (account.type === 'stocks' || account.type === 'crypto') {
-    return (account.units ?? 0) * (account.pricePerUnit ?? 0);
-  }
-  return account.balance;
 }
 
 function TransactionRow({ transaction }: { transaction: Transaction }) {
@@ -87,9 +68,7 @@ export default function AccountDetail({
     [transactions, account.id]
   );
 
-  const displayBalance = computeDisplayBalance(account);
-  const typeLabel = getTypeLabel(account.type);
-  const isInvestment = account.type === 'stocks' || account.type === 'crypto';
+  const isInvestment = isInvestmentAccount(account);
   const showForecast = !isInvestment;
 
   const forecast = useMemo(() => {
@@ -106,136 +85,48 @@ export default function AccountDetail({
     }
   };
 
-  const inst = account.institution ? getInstitution(account.institution) : null;
-
   return (
-    <div className="animate-slide-in-right h-full flex flex-col">
-      {/* Header Bar */}
-      <div className="bg-surface border-b border-border px-4 py-3 flex items-center justify-end">
-        <div className="flex items-center gap-2">
-          <button onClick={onEdit} className="w-10 h-10 rounded-xl bg-surface-light flex items-center justify-center" aria-label="Edit account">
-            <Pencil className="w-4 h-4 text-text-primary" />
+    <div className="workspace account-page animate-slide-in-right">
+      <div className="grid gap-4 content-start min-w-0">
+        <WalletCard account={account} />
+
+        <div className="flex gap-2">
+          {!isInvestment && (
+            <button onClick={onTransfer} className="primary-btn grow">
+              <RefreshCw size={16} /> Transfer money
+            </button>
+          )}
+          <button onClick={onEdit} className="history-tool" aria-label="Edit account">
+            <Pencil size={15} /> Edit
           </button>
-          <button onClick={() => setShowDeleteConfirm(true)} className="w-10 h-10 rounded-xl bg-surface-light flex items-center justify-center" aria-label="Delete account">
-            <Trash2 className="w-4 h-4 text-danger" />
+          <button onClick={() => setShowDeleteConfirm(true)} className="history-tool text-danger" aria-label="Delete account">
+            <Trash2 size={15} /> Delete
           </button>
         </div>
-      </div>
 
-      {/* Scrollable Content */}
-      <div className="flex-1 overflow-y-auto pb-8">
-        {/* Account Card Hero */}
-        <div
-          className="rounded-2xl p-6 mx-4 mt-4"
-          style={{ background: buildCardBackground(account), boxShadow: CARD_INSET_SHADOW }}
-        >
-          <div className="flex items-start justify-between">
-            <div className="flex items-center gap-3">
-              {isInvestment ? (
-                <div className="w-10 h-10 rounded-full bg-white/20 flex items-center justify-center">
-                  <TrendingUp className="w-5 h-5 text-white" />
-                </div>
-              ) : (
-                <LogoBadge logo={inst?.logo} name={inst?.name ?? account.name} color="rgba(255,255,255,0.2)" size="md" />
-              )}
-              <span className="font-semibold text-white">{account.name}</span>
-            </div>
-            <span className="text-xs text-white/80 bg-white/20 rounded-lg px-2 py-0.5">{typeLabel}</span>
-          </div>
-          <div className="mt-6">
-            <p className="text-[10px] text-white/60 uppercase tracking-wider">Balance</p>
-            <p className="text-2xl font-bold text-white mt-0.5">
-              {formatCurrency(displayBalance, account.currency)}
+        {account.type === 'credit' && (
+          <div className="bg-surface rounded-2xl border border-border p-4 flex items-center justify-between gap-3">
+            <p className="text-sm text-text-secondary">Credit limit</p>
+            <p className="font-bold text-text-primary min-w-0 wrap-anywhere">
+              {formatCurrency(account.creditLimit ?? 0, account.currency)}
             </p>
           </div>
-        </div>
-
-        {/* Charts (linked transactions) */}
-        <AccountCharts
-          transactions={transactions}
-          accountId={account.id}
-          accountColor={account.color}
-        />
-
-        {/* Spendable + Forecast (non-investment only) */}
-        {forecast && (
-          <>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mx-4 mt-4">
-              <div className="bg-surface rounded-2xl border border-border p-4">
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Net Balance</p>
-                <p className="text-lg font-bold text-text-primary mt-1">
-                  {formatCurrency(account.balance, account.currency)}
-                </p>
-              </div>
-              <div className="bg-surface rounded-2xl border border-border p-4">
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Spendable</p>
-                <p className="text-lg font-bold text-text-primary mt-1">
-                  {formatCurrency(forecast.spendable, account.currency)}
-                </p>
-              </div>
-            </div>
-
-            <div className="bg-surface rounded-2xl border border-border p-4 mx-4 mt-3">
-              <p className="text-sm font-semibold text-text-primary mb-3">Next 30 days</p>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="bg-surface-light rounded-xl p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <ArrowDownLeft size={12} className="text-success" />
-                    <span className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Expected In</span>
-                  </div>
-                  <p className="text-base font-bold text-success">
-                    +{formatCurrency(forecast.expectedIn, account.currency)}
-                  </p>
-                </div>
-                <div className="bg-surface-light rounded-xl p-3">
-                  <div className="flex items-center gap-1.5 mb-1">
-                    <ArrowUpRight size={12} className="text-danger" />
-                    <span className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Expected Out</span>
-                  </div>
-                  <p className="text-base font-bold text-danger">
-                    -{formatCurrency(forecast.expectedOut, account.currency)}
-                  </p>
-                </div>
-              </div>
-            </div>
-          </>
         )}
 
-        {/* Investment Info */}
         {isInvestment && (
-          <div className="bg-surface rounded-2xl border border-border p-4 mx-4 mt-4">
-            {account.ticker && (
-              <div className="mb-3">
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Ticker</p>
-                <p className="text-sm font-semibold text-text-primary mt-0.5">{account.ticker}</p>
-              </div>
-            )}
-            <div className="flex gap-6">
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Units Held</p>
-                <p className="text-sm text-text-primary mt-0.5">{account.units ?? 0}</p>
-              </div>
-              <div>
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Price per Unit</p>
-                <p className="text-sm text-text-primary mt-0.5">
-                  {formatCurrency(account.pricePerUnit ?? 0, account.currency)}
-                </p>
-              </div>
-            </div>
-            <div className="mt-3">
-              <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Total Value</p>
-              <p className="text-xl font-bold text-text-primary mt-1">
-                {formatCurrency(displayBalance, account.currency)}
+          <div className="bg-surface rounded-2xl border border-border p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm text-text-secondary">Price per unit</p>
+              <p className="font-bold text-text-primary min-w-0 wrap-anywhere">
+                {formatCurrency(account.pricePerUnit ?? 0, account.currency)}
               </p>
             </div>
             {account.currency !== defaultCurrency && (
-              <p className="text-[10px] text-text-secondary mt-2">
+              <p className="text-xs text-text-secondary mt-2">
                 Values in {account.currency}. Default currency: {defaultCurrency}.
               </p>
             )}
-
-            {/* Price action buttons */}
-            <div className="mt-4 flex gap-2">
+            <div className="mt-4 flex flex-wrap gap-2">
               {account.type === 'crypto' && (
                 <button
                   onClick={onRefreshCryptoPrice}
@@ -260,8 +151,9 @@ export default function AccountDetail({
                   type="number"
                   value={priceInputValue}
                   onChange={(e) => setPriceInputValue(e.target.value)}
+                  aria-label="New price per unit"
                   placeholder="New price per unit"
-                  className="flex-1 bg-surface border border-border rounded-xl py-2.5 px-3 text-sm text-text-primary"
+                  className="flex-1 min-w-0 bg-surface border border-border rounded-xl py-2.5 px-3 text-sm text-text-primary"
                   autoFocus
                 />
                 <button
@@ -281,85 +173,48 @@ export default function AccountDetail({
           </div>
         )}
 
-        {/* Credit Info */}
-        {account.type === 'credit' && (
-          <div className="bg-surface rounded-2xl border border-border p-4 mx-4 mt-4">
-            <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Credit Limit</p>
-            <p className="text-xl font-bold text-text-primary mt-1">
-              {formatCurrency(account.creditLimit ?? 0, account.currency)}
-            </p>
-            <div className="mt-3">
-              <div className="w-full h-2 rounded-full bg-surface-light">
-                <div
-                  className="h-full rounded-full bg-primary transition-all"
-                  style={{ width: `${account.creditLimit ? Math.min((account.balance / account.creditLimit) * 100, 100) : 0}%` }}
-                />
+        {forecast && (
+          <div className="bg-surface rounded-2xl border border-border p-4 text-sm">
+            <h2 className="font-semibold text-text-primary mb-1">Next 30 days</h2>
+            {([
+              ['Expected in', forecast.expectedIn, '+', 'text-success'],
+              ['Expected out', forecast.expectedOut, '-', 'text-danger'],
+              ['Spendable', forecast.spendable, '', 'text-text-primary'],
+            ] as const).map(([label, amount, sign, color]) => (
+              <div key={label} className="flex justify-between gap-3 py-2.5 border-b border-border-subtle last:border-0 last:pb-0">
+                <span className="text-text-secondary">{label}</span>
+                <b className={color + ' min-w-0 wrap-anywhere'}>{sign}{formatCurrency(amount, account.currency)}</b>
               </div>
-              <div className="flex justify-between mt-1.5">
-                <span className="text-xs text-text-secondary">
-                  {account.creditLimit ? Math.round((account.balance / account.creditLimit) * 100) : 0}% used
-                </span>
-                <span className="text-xs text-text-secondary">
-                  {formatCurrency(Math.max((account.creditLimit ?? 0) - account.balance, 0), account.currency)} left
-                </span>
-              </div>
-            </div>
-            {account.dueDay != null && (
-              <div className="mt-3">
-                <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Due Day</p>
-                <p className="text-sm text-text-primary mt-0.5">Day {account.dueDay}</p>
-              </div>
-            )}
+            ))}
           </div>
         )}
-
-        {/* Debit/E-wallet specific info */}
-        {(account.type === 'debit' || account.type === 'ewallet') && account.interestRate != null && (
-          <div className="bg-surface rounded-2xl border border-border p-4 mx-4 mt-4">
-            <p className="text-[10px] uppercase tracking-wider text-text-secondary font-semibold">Interest</p>
-            <p className="text-sm text-text-primary mt-0.5">{account.interestRate}% yearly</p>
-          </div>
-        )}
-
-        {/* Transfer Button (non-investment only) */}
-        {!isInvestment && (
-          <div className="mx-4 mt-4">
-            <button
-              onClick={onTransfer}
-              className="w-full flex items-center justify-center gap-2 py-3.5 bg-surface border border-border rounded-2xl text-sm font-semibold text-text-primary hover:bg-surface-hover transition-colors"
-            >
-              <RefreshCw size={16} />
-              Transfer money
-            </button>
-          </div>
-        )}
-
-        {/* Delete Confirmation */}
-        {showDeleteConfirm && (
-          <ConfirmDialog
-            title={`Delete ${account.name}?`}
-            onConfirm={onDelete}
-            onCancel={() => setShowDeleteConfirm(false)}
-          />
-        )}
-
-        {/* Linked Transactions */}
-        <div className="mx-4 mt-6">
-          <h2 className="text-base font-semibold text-text-primary">Linked Transactions</h2>
-          {linkedTransactions.length > 0 ? (
-            <div className="mt-2 divide-y divide-border">
-              {linkedTransactions.map((t) => (
-                <TransactionRow key={t.id} transaction={t} />
-              ))}
-            </div>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-12">
-              <Inbox className="w-10 h-10 text-text-secondary/40 mb-2" />
-              <p className="text-sm text-text-secondary">No linked transactions</p>
-            </div>
-          )}
-        </div>
       </div>
+
+      <div className="min-w-0">
+        <AccountCharts transactions={transactions} accountId={account.id} />
+
+        <h2 className="text-base font-semibold text-text-primary">Linked Transactions</h2>
+        {linkedTransactions.length > 0 ? (
+          <div className="mt-2 divide-y divide-border">
+            {linkedTransactions.map((t) => (
+              <TransactionRow key={t.id} transaction={t} />
+            ))}
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center py-12">
+            <Inbox className="w-10 h-10 text-text-secondary/40 mb-2" />
+            <p className="text-sm text-text-secondary">No linked transactions</p>
+          </div>
+        )}
+      </div>
+
+      {showDeleteConfirm && (
+        <ConfirmDialog
+          title={`Delete ${account.name}?`}
+          onConfirm={onDelete}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
     </div>
   );
 }

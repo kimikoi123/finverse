@@ -1,0 +1,190 @@
+/* Wallet page: the total on one side, the cards on the other */
+.wallet { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 24px; align-items: start; }
+.wallet > .page-title { grid-column: 1 / -1; }
+.wallet-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.wallet-summary { container-type: inline-size; min-height: 372px; }
+.wallet-summary.art-panel { background: #2a1209; }
+.wallet-summary.art-panel::before {
+  left: 0;
+  background: linear-gradient(180deg, rgb(48 18 7 / 66%), transparent 56%),
+    linear-gradient(90deg, rgb(48 18 7 / 55%), transparent 46%),
+    url('/art/terrace.webp') 100% 100% / cover;
+}
+.wallet-summary :is(.eyebrow, p) { color: #fff0dc; }
+.wallet-summary h2 { margin: 12px 0; font-size: min(clamp(28px, 3.4vw, 42px), 165cqi / var(--length)); font-weight: 700; line-height: 1.1; }
+.wallet-summary img { position: absolute; left: 5%; bottom: 3%; height: 50%; max-width: 60%; object-fit: contain; object-position: center bottom; }
+.wallet .quest-filters { display: grid; grid-template-columns: .7fr 1fr 1fr 1.35fr; margin: 0; }
+
+/* An account's own page */
+.account-page { max-width: 968px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; align-items: start; }
+
+/* The copper pocket the cards sit in. The same in both themes */
+.my-cards {
+  border-radius: 24px;
+  padding: 22px;
+  color: #fff6ea;
+  background: radial-gradient(ellipse 46% 34% at 52% 0, rgb(255 196 128 / 40%), transparent 72%),
+    radial-gradient(ellipse 34% 60% at 104% 34%, rgb(255 176 104 / 28%), transparent 72%),
+    linear-gradient(168deg, #a65a2b 0%, #a95626 30%, #6e3517 64%, #2a150b 100%);
+  box-shadow: inset 0 0 0 1px rgb(255 220 180 / 22%), 0 24px 50px -26px rgb(190 92 36 / 70%);
+}
+.my-cards-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 18px; }
+.my-cards-head h2 { font-size: 20px; font-weight: 700; color: #fff; text-shadow: 0 1px 6px rgb(70 28 8 / 60%); }
+.my-cards button:focus-visible { outline-color: #ffe0b5; }
+.my-cards-head button, .my-cards-more {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 38px;
+  padding: 0 15px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 600;
+  background: rgb(66 29 11 / 78%);
+  border: 1px solid rgb(255 232 205 / 34%);
+}
+.my-cards-head button:hover, .my-cards-more:hover { background: #42281a; }
+.my-cards-more { margin: 0 auto 16px; }
+.my-cards-note { font-size: 12px; color: #f8e3cd; margin-top: 14px; text-align: center; }
+.no-cards { padding: 44px 20px; text-align: center; font-size: 14px; border: 1px dashed rgb(255 226 194 / 45%); border-radius: 20px; background: rgb(42 18 8 / 55%); }
+.no-cards b { display: block; font-size: 16px; margin-bottom: 4px; }
+
+/* A card: dark metal with a sheen in the colour the person chose, and a thumb notch at the top */
+.wallet-card {
+  --notch: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='15'%3E%3Cpath d='M0 0C15 0 20 2 28 8 36 14 41 15 50 15H82C91 15 96 14 104 8 112 2 117 0 132 0Z'/%3E%3C/svg%3E");
+  container-type: inline-size;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  min-height: 214px;
+  padding: 20px 22px;
+  text-align: left;
+  color: #f8e8d6;
+  border: 1px solid rgb(255 220 184 / 24%);
+  border-radius: 22px;
+  background: radial-gradient(ellipse 78% 92% at 100% 0, var(--card), transparent 78%),
+    radial-gradient(ellipse 70% 60% at 0 100%, rgb(255 196 130 / 9%), transparent 70%),
+    linear-gradient(152deg, #4d3224, #281910 48%, #140c07);
+  mask: linear-gradient(#000 0 0), var(--notch) center top no-repeat;
+  mask-composite: exclude;
+}
+/* The lit edge of the notch */
+.wallet-card::after {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 50%;
+  translate: -50%;
+  width: 132px;
+  height: 17px;
+  pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='132' height='17'%3E%3Cpath d='M0 .6C15 .6 20 2.600 28 8.600 36 14.600 41 15.600 50 15.600H82C91 15.600 96 14.600 104 8.600 112 2.600 117 .6 132 .6' fill='none' stroke='%23ffdcb8' stroke-opacity='.42'/%3E%3C/svg%3E") no-repeat;
+}
+.wallet-card:focus-visible { outline-offset: -5px; }
+.wallet-card.behind {
+  min-height: 0;
+  height: 80px; /* taller than what shows, so a lifted card has no gap under it */
+  padding: 17px 20px;
+  justify-content: flex-start;
+  border-bottom: 0;
+  border-radius: 20px 20px 0 0;
+  background: radial-gradient(ellipse 66% 150% at 100% 0, var(--card), transparent 82%),
+    linear-gradient(150deg, #5f3b29, #3f2618 60%, #2f1b11);
+}
+.card-top, .card-middle, .card-foot { display: flex; justify-content: space-between; gap: 12px; min-width: 0; }
+.card-top { align-items: center; }
+.card-top b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 650 19px/1.35 var(--display); letter-spacing: -.02em; }
+.behind .card-top b { font-size: 15px; }
+.card-top > small { flex-shrink: 0; max-width: 60%; font-size: 12px; color: #ecd3b9; }
+.card-top > div { margin-block: -6px; }
+.behind .card-top > div { width: 26px; height: 26px; margin-block: -3px; }
+.card-amount { flex-shrink: 0; font-size: clamp(11px, 95cqi / var(--length), 14px); color: #f3dfc9; font-variant-numeric: tabular-nums; }
+.card-middle { align-items: center; }
+.card-facts { display: grid; gap: 5px; font-size: 12px; color: #dcc3aa; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; min-width: 0; }
+.card-meter { height: 5px; width: 170px; max-width: 100%; border-radius: 5px; background: rgb(255 230 205 / 20%); }
+.card-meter span { display: block; height: 100%; border-radius: inherit; background: var(--grad-bright); }
+.card-chip { width: 46px; flex-shrink: 0; filter: drop-shadow(0 1px 2px rgb(0 0 0 / 45%)); }
+.card-trend { width: 30px; height: 30px; flex-shrink: 0; color: #ffd9ab; }
+.card-foot { align-items: flex-end; }
+.card-foot small { display: block; font-size: 13px; color: #dcc3aa; margin-bottom: 2px; }
+.card-foot strong {
+  display: block;
+  font: 550 clamp(14px, 118cqi / var(--length), 29px)/1.15 var(--display);
+  letter-spacing: -.03em;
+  overflow-wrap: anywhere;
+  color: transparent;
+  background: linear-gradient(95deg, #fffaf2, #f2c795);
+  background-clip: text;
+}
+.card-open {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  gap: 1px;
+  padding: 5px 8px 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #ffd9ab;
+  background: rgb(255 214 170 / 12%);
+  border: 1px solid rgb(255 214 170 / 22%);
+  border-radius: 9px;
+}
+
+/* The stack: every card behind shows its top edge */
+.card-slot { position: relative; filter: drop-shadow(0 -3px 9px rgb(38 14 4 / 42%)); margin-inline: calc(min(var(--depth), 3) * 9px); }
+.card-slot + .card-slot { margin-top: -32px; }
+.card-lifted { filter: drop-shadow(0 14px 22px rgb(10 4 1 / 65%)); scale: 1.03; cursor: grabbing; }
+
+/* Card colours in the account form */
+.card-swatch {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1.55;
+  max-height: 76px;
+  width: 100%;
+  border-radius: 11px;
+  border: 1px solid rgb(255 220 184 / 24%);
+  color: #fff;
+  background: linear-gradient(200deg, var(--card) 25%, #281910 95%);
+  transition: transform .15s;
+}
+.card-swatch:active { transform: scale(.95); }
+.card-swatch[aria-pressed=true] { outline: 2px solid var(--primary); outline-offset: 3px; }
+
+@media (hover: hover) {
+  .card-slot .wallet-card { transition: transform .25s cubic-bezier(.2, .9, .25, 1); }
+  .card-slot .wallet-card.behind:hover { transform: translateY(-8px); }
+  .card-slot .wallet-card:not(.behind):hover .card-open { background: rgb(255 214 170 / 24%); }
+}
+@media (max-width: 860px) {
+  .wallet { display: block; }
+  .account-page { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .wallet-side { gap: 14px; margin-bottom: 14px; }
+  .wallet-summary { min-height: 0; }
+  .wallet-summary.art-panel { padding-right: 37%; }
+  .wallet-summary.art-panel::before { background: linear-gradient(90deg, rgb(48 18 7 / 76%), transparent 66%), url('/art/terrace.webp') 45% 62% / 150% auto; }
+  .wallet-summary img { left: auto; right: 2%; height: 89%; max-width: 35%; }
+  .my-cards { padding: 18px; border-radius: 21px; }
+  .wallet-card { min-height: 196px; }
+}
+
+/* Small movements. They play once, and not at all for people who ask for less motion */
+@media (prefers-reduced-motion: no-preference) {
+  .dealing .card-slot { animation: card-in .55s cubic-bezier(.2, .9, .25, 1) calc((5 - min(var(--depth), 5)) * 60ms) backwards; }
+  .picked .card-slot:last-child { animation: card-in .38s cubic-bezier(.2, .9, .25, 1); }
+  .card-stack .wallet-card:not(.behind)::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+    background: linear-gradient(105deg, transparent 42%, rgb(255 232 205 / 20%) 50%, transparent 58%) no-repeat 0 0 / 300% 100%;
+    animation: card-light 1.3s ease-in-out .4s both;
+  }
+  .dealing .wallet-card:not(.behind)::before { animation-delay: .75s; }
+}
+@keyframes card-in { from { transform: translateY(46px); opacity: 0; } }
+@keyframes card-light { from { background-position: 100% 0; } to { background-position: 0 0; } }

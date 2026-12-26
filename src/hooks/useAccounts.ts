@@ -90,17 +90,14 @@ export function useAccounts() {
     await refresh();
   }, [refresh]);
 
-  const reorderAccounts = useCallback(async (activeId: string, overId: string) => {
-    const oldIndex = accounts.findIndex((a) => a.id === activeId);
-    const newIndex = accounts.findIndex((a) => a.id === overId);
-    if (oldIndex === -1 || newIndex === -1 || oldIndex === newIndex) return;
-
-    const reordered = [...accounts];
-    const [moved] = reordered.splice(oldIndex, 1);
-    if (!moved) return;
-    reordered.splice(newIndex, 0, moved);
-
-    const updated = reordered.map((a, i) => ({ ...a, sortOrder: i }));
+  // `ids` is the order shown on screen, first card first. An account that is
+  // not in it (just synced from another device) keeps its place at the end.
+  const reorderAccounts = useCallback(async (ids: string[]) => {
+    const place = (account: Account) => {
+      const index = ids.indexOf(account.id);
+      return index === -1 ? ids.length : index;
+    };
+    const updated = [...accounts].sort((a, b) => place(a) - place(b)).map((a, i) => ({ ...a, sortOrder: i }));
     setAccounts(updated);
 
     await batchUpdateSortOrder(updated.map((a) => ({ id: a.id, sortOrder: a.sortOrder })));

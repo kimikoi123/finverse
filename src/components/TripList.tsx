@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, Users, Receipt, ChevronRight, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Users, Receipt, ChevronRight, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 import { CURRENCIES } from '../utils/currencies';
 import type { Trip, DeletedTrip } from '../types';
 
@@ -10,6 +10,7 @@ interface TripListProps {
   setShowForm: (value: boolean) => void;
   trips: Trip[];
   deletedTrips: DeletedTrip[];
+  onBack: () => void;
   onSelect: (id: string | null) => void;
   onCreate: (name: string, currency?: string) => Trip;
   onDelete: (id: string) => (() => void) | undefined; // returns the Undo
@@ -35,6 +36,7 @@ export default function TripList({
   showForm, setShowForm,
   trips,
   deletedTrips,
+  onBack,
   onSelect,
   onCreate,
   onDelete,
@@ -63,19 +65,22 @@ export default function TripList({
   };
 
   return (
-    <div className="w-full pt-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-lg font-semibold text-text-primary" data-heading>Your Trips</h2>
-          {trips.length > 0 && (
-            <p className="text-xs text-text-secondary mt-0.5">{trips.length} trip{trips.length !== 1 ? 's' : ''}</p>
-          )}
-        </div>
+    <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-slide-in-right">
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface-light transition-colors"
+          aria-label="Go back"
+        >
+          <ArrowLeft className="w-5 h-5 text-text-secondary" />
+        </button>
+        <h1 className="text-xl font-bold text-text-primary flex-1">Trips</h1>
         <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center gap-2 px-4 py-2.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-all text-sm font-medium"
         >
-          <Plus size={15} />
+          {!showForm && <Plus size={15} />}
           {showForm ? 'Cancel' : 'New Trip'}
         </button>
       </div>

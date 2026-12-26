@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import { ArrowLeft, Pencil, Trash2, RefreshCw, CalendarDays, CalendarRange } from 'lucide-react';
 import type { Transaction } from '../types';
 import { formatCurrency } from '../utils/currencies';
+import { toISO } from '../utils/dates';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { getNextRecurringDate, formatRecurringLabel } from '../utils/forecast';
 import CategoryIcon from './ui/CategoryIcon';
@@ -32,6 +33,10 @@ function formatISODate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(y!, m! - 1, d);
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function inDays(days: number): string {
+  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
 }
 
 function daysFromNow(iso: string): number {
@@ -94,13 +99,14 @@ export default function PlannedPayments({
         <button
           type="button"
           onClick={onBack}
+          aria-label="Back"
           className="w-11 h-11 flex items-center justify-center rounded-xl bg-surface border border-border hover:bg-surface-hover active:scale-[0.98] transition-all shrink-0"
         >
           <ArrowLeft size={18} className="text-text-primary" />
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold text-text-primary" data-heading>
-            Planned Payments
+            Bills and planned payments
           </h1>
           <p className="text-xs text-text-secondary">
             Recurring and upcoming scheduled transactions
@@ -188,7 +194,7 @@ export default function PlannedPayments({
                       </div>
                       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-subtle">
                         <div className="text-xs text-text-secondary">
-                          <span>Next: {formatDate(txn.nextDate)}</span>
+                          <span>Next: {formatDate(txn.nextDate)}, {inDays(daysFromNow(toISO(txn.nextDate)))}</span>
                           {txn.recurringEndDate && (
                             <span className="ml-2 text-text-secondary">Ends: {formatISODate(txn.recurringEndDate)}</span>
                           )}

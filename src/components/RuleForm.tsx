@@ -66,7 +66,7 @@ export default function RuleForm({ editingRule, accounts, nextPriority, onSave, 
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg flex flex-col">
+    <div className="form-page fixed inset-0 z-50 bg-bg flex flex-col">
       <div className="flex-shrink-0 border-b border-border" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="flex items-center justify-between px-4 py-3">
           <button

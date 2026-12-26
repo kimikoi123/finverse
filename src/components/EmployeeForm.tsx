@@ -29,7 +29,7 @@ export default function EmployeeForm({ onSave, onCancel, editingEmployee, defaul
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg flex flex-col">
+    <div className="form-page fixed inset-0 z-50 bg-bg flex flex-col">
       <div className="flex-shrink-0 bg-primary/5" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="flex items-center justify-between px-4 py-3">
           <button onClick={onCancel} className="w-10 h-10 flex items-center justify-center rounded-xl hover:bg-surface-hover transition-colors" aria-label="Close">
