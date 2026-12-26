@@ -75,8 +75,8 @@ function DebtCard({
       <div className="flex items-start gap-3">
         {/* Avatar circle */}
         <div
-          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold text-white ${
-            isIOwe ? 'bg-red-500/80' : 'bg-emerald-500/80'
+          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-xs font-bold ${
+            isIOwe ? 'bg-danger/15 text-danger' : 'bg-success/15 text-success'
           }`}
         >
           {getInitials(debt.personName)}

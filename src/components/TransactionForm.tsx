@@ -145,8 +145,8 @@ export default function TransactionForm({
 
   const isExpense = type === 'expense';
   const headerTint = isExpense
-    ? 'bg-red-500/5 border-b border-red-500/10'
-    : 'bg-green-500/5 border-b border-green-500/10';
+    ? 'bg-danger/5 border-b border-danger/10'
+    : 'bg-success/5 border-b border-success/10';
 
   return (
     <div className="fixed inset-0 z-50 bg-bg flex flex-col">
@@ -179,7 +179,7 @@ export default function TransactionForm({
             autoFocus
           />
           {isKNotation(amount) && (
-            <p className="text-[11px] text-primary/70 mt-1">= {parsedAmount.toLocaleString()}</p>
+            <p className="text-[11px] text-primary mt-1">= {parsedAmount.toLocaleString()}</p>
           )}
 
           {/* Currency selector */}
@@ -258,13 +258,13 @@ export default function TransactionForm({
                   type="button"
                   onClick={() => setCategory(cat.value)}
                   aria-pressed={category === cat.value}
-                  className={`px-3 py-1.5 rounded-xl text-sm transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm transition-all ${
                     category === cat.value
                       ? 'bg-primary text-white font-medium'
                       : 'bg-surface-light border border-border text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  {cat.emoji} {cat.label}
+                  <cat.icon size={15} aria-hidden="true" /> {cat.label}
                 </button>
               ))}
             </div>
@@ -582,7 +582,7 @@ export default function TransactionForm({
               className={`flex-[2] rounded-2xl py-3.5 font-semibold text-sm transition-all ${
                 parsedAmount > 0
                   ? 'bg-primary text-white active:opacity-80'
-                  : 'bg-primary/60 text-white active:opacity-80'
+                  : 'bg-surface-lighter text-text-secondary active:opacity-80'
               }`}
             >
               Save

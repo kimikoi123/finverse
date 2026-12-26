@@ -191,14 +191,14 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
   return (
     <form onSubmit={handleSubmit} className="bg-surface rounded-2xl border border-border p-5 space-y-5 animate-scale-in">
       <div className="flex items-center justify-between">
-        <h3 className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest" data-heading>
+        <h3 className="text-[10px] font-medium text-text-secondary uppercase tracking-widest" data-heading>
           {isEditing ? 'Edit Expense' : 'New Expense'}
         </h3>
         <button
           type="button"
           onClick={onCancel}
           aria-label="Cancel expense form"
-          className="p-1.5 rounded-lg hover:bg-surface-light transition-all text-text-secondary/50 hover:text-text-secondary"
+          className="p-1.5 rounded-lg hover:bg-surface-light transition-all text-text-secondary hover:text-text-primary"
         >
           <X size={15} />
         </button>
@@ -301,7 +301,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
 
       {/* Paid By */}
       <div className="pt-3 border-t border-border/20">
-        <label className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest mb-2.5 block" data-heading>Paid by</label>
+        <label className="text-[10px] font-medium text-text-secondary uppercase tracking-widest mb-2.5 block" data-heading>Paid by</label>
         <div className="flex flex-wrap gap-2">
           {members.map((m) => (
             <button
@@ -311,7 +311,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
               className={`px-3.5 py-2 rounded-xl text-sm transition-all ${
                 paidBy === m.id
                   ? 'bg-primary/15 text-primary ring-1 ring-primary/25'
-                  : 'bg-surface-light/60 text-text-secondary/70 hover:text-text-primary ring-1 ring-transparent'
+                  : 'bg-surface-light/60 text-text-secondary hover:text-text-primary ring-1 ring-transparent'
               }`}
             >
               {m.name}
@@ -322,7 +322,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
 
       {/* Split Type */}
       <div className="pt-3 border-t border-border/20">
-        <label className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest mb-2.5 block" data-heading>Split type</label>
+        <label className="text-[10px] font-medium text-text-secondary uppercase tracking-widest mb-2.5 block" data-heading>Split type</label>
         <div className="flex gap-2">
           {(['equal', 'custom'] as const).map((type) => (
             <button
@@ -332,7 +332,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
               className={`px-4 py-2 rounded-xl text-sm capitalize transition-all ${
                 splitType === type
                   ? 'bg-primary/15 text-primary ring-1 ring-primary/25'
-                  : 'bg-surface-light/60 text-text-secondary/70 hover:text-text-primary ring-1 ring-transparent'
+                  : 'bg-surface-light/60 text-text-secondary hover:text-text-primary ring-1 ring-transparent'
               }`}
             >
               {type}
@@ -343,7 +343,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
 
       {/* Split Between */}
       <div className="pt-3 border-t border-border/20">
-        <label className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest mb-2.5 block" data-heading>
+        <label className="text-[10px] font-medium text-text-secondary uppercase tracking-widest mb-2.5 block" data-heading>
           Split between
         </label>
         {splitType === 'equal' ? (
@@ -358,7 +358,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
                   className={`flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-sm transition-all ${
                     isSelected
                       ? 'bg-success/12 text-success ring-1 ring-success/25'
-                      : 'bg-surface-light/60 text-text-secondary/50 hover:text-text-secondary ring-1 ring-transparent'
+                      : 'bg-surface-light/60 text-text-secondary hover:text-text-primary ring-1 ring-transparent'
                   }`}
                 >
                   {isSelected && <Check size={12} />}
@@ -397,7 +397,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
               );
             })}
             {amount && (
-              <p className="text-xs text-text-secondary/50">
+              <p className="text-xs text-text-secondary">
                 Assigned: {CURRENCIES[currency]?.symbol}
                 {participants.reduce((s, pid) => s + (customAmounts[pid] || 0), 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                 {' / '}
@@ -414,13 +414,13 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
           <button
             type="button"
             onClick={() => setShowAdvancePayments(!showAdvancePayments)}
-            className="text-xs font-medium text-primary/70 hover:text-primary transition-colors flex items-center gap-1"
+            className="text-xs font-medium text-primary hover:text-primary-hover transition-colors flex items-center gap-1"
           >
             {showAdvancePayments ? 'Hide advance payments' : 'Add advance payments'}
           </button>
           {showAdvancePayments && (
             <div className="mt-3 space-y-2.5">
-              <p className="text-xs text-text-secondary/40">
+              <p className="text-xs text-text-secondary">
                 Mark amounts already paid in advance by participants
               </p>
               {participants
@@ -449,7 +449,7 @@ export default function ExpenseForm({ members, baseCurrency, customCategories, o
                   );
                 })}
               {participants.filter(pid => pid !== paidBy).length === 0 && (
-                <p className="text-xs text-text-secondary/40 italic">Only the payer is a participant</p>
+                <p className="text-xs text-text-secondary italic">Only the payer is a participant</p>
               )}
             </div>
           )}

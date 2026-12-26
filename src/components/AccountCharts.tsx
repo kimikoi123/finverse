@@ -139,7 +139,7 @@ function IncomeExpenseDonut({
           width: 96,
           height: 96,
           borderRadius: '50%',
-          background: `conic-gradient(#16a34a ${incomePercent}%, #dc2626 ${incomePercent}% 100%)`,
+          background: `conic-gradient(var(--success) ${incomePercent}%, var(--danger) ${incomePercent}% 100%)`,
         }}
       >
         <div className="absolute inset-2 rounded-full bg-surface flex items-center justify-center">

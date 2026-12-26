@@ -153,7 +153,7 @@ export default function TransferForm({
             autoFocus
           />
           {isKNotation(amount) && (
-            <p className="text-[11px] text-primary/70 mt-1">= {parsedAmount.toLocaleString()}</p>
+            <p className="text-[11px] text-primary mt-1">= {parsedAmount.toLocaleString()}</p>
           )}
         </div>
       </div>

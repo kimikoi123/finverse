@@ -15,12 +15,12 @@ export default function UpdatePrompt() {
     >
       <div className="glass ring-1 ring-white/[0.03] rounded-2xl shadow-layered-lg animate-slide-up">
         <div className="flex items-center gap-3 px-4 py-3.5">
-          <div className="p-2 rounded-xl bg-primary/10 text-primary/70 shrink-0">
+          <div className="p-2 rounded-xl bg-primary/10 text-primary shrink-0">
             <RefreshCw size={15} />
           </div>
           <div className="flex-1 min-w-0">
             <p className="text-sm font-semibold text-text-primary">Update available</p>
-            <p className="text-xs text-text-secondary/50">Tap to get the latest version</p>
+            <p className="text-xs text-text-secondary">Tap to get the latest version</p>
           </div>
           <button
             onClick={updateApp}
@@ -31,7 +31,7 @@ export default function UpdatePrompt() {
           <button
             onClick={dismissUpdate}
             aria-label="Dismiss update notification"
-            className="p-1 text-text-secondary/30 hover:text-text-secondary transition-colors shrink-0"
+            className="p-1 text-text-secondary hover:text-text-primary transition-colors shrink-0"
           >
             <X size={13} />
           </button>

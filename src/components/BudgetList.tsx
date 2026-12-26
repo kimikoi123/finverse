@@ -7,6 +7,7 @@ import { getBudgetPreset } from '../utils/budgetPresets';
 import { monthKey } from '../utils/commitmentBudgets';
 import ConfirmDialog from './ui/ConfirmDialog';
 import LogoBadge from './ui/LogoBadge';
+import CategoryIcon from './ui/CategoryIcon';
 import HistoryButton from './ui/HistoryButton';
 import type { AdjustDirection } from '../utils/activityLog';
 
@@ -59,8 +60,8 @@ function BudgetActions({
 
 function getBarColor(percentage: number): string {
   if (percentage > 100) return 'bg-danger';
-  if (percentage >= 80) return 'bg-amber-500';
-  return 'bg-primary';
+  if (percentage >= 80) return 'bg-accent';
+  return 'bg-success';
 }
 
 function formatISOShort(iso: string | undefined): string {
@@ -106,7 +107,7 @@ function CommitmentCard({
 
   const pillClass =
     secondary.pill?.tone === 'amber'
-      ? 'bg-amber-500/15 text-amber-600'
+      ? 'bg-accent/15 text-accent'
       : 'bg-success/15 text-success';
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
@@ -128,13 +129,8 @@ function CommitmentCard({
         isPending ? 'hover:bg-surface-hover active:scale-[0.98] cursor-pointer' : 'cursor-default'
       }`}
     >
-      {budget.type === 'category' ? (
-        <div
-          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm"
-          style={{ backgroundColor: budget.color }}
-        >
-          {budget.icon}
-        </div>
+      {budget.type === 'category' && budget.categoryKey ? (
+        <CategoryIcon category={budget.categoryKey} />
       ) : (
         <LogoBadge
           logo={budget.preset ? getBudgetPreset(budget.preset)?.logo : undefined}
@@ -195,13 +191,8 @@ function BudgetCard({
   return (
     <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3 hover:bg-surface-hover transition-all">
       {/* Icon circle */}
-      {budget.type === 'category' ? (
-        <div
-          className="w-10 h-10 rounded-full flex items-center justify-center shrink-0 text-sm"
-          style={{ backgroundColor: budget.color }}
-        >
-          {budget.icon}
-        </div>
+      {budget.type === 'category' && budget.categoryKey ? (
+        <CategoryIcon category={budget.categoryKey} />
       ) : (
         <LogoBadge
           logo={budget.preset ? getBudgetPreset(budget.preset)?.logo : undefined}

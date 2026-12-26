@@ -99,7 +99,7 @@ export default function RuleForm({ editingRule, accounts, nextPriority, onSave, 
               className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
               autoFocus
             />
-            <p className="text-[11px] text-text-secondary/70 mt-1.5">Case-insensitive substring match.</p>
+            <p className="text-[11px] text-text-secondary mt-1.5">Case-insensitive substring match.</p>
           </div>
 
           <div>
@@ -134,13 +134,13 @@ export default function RuleForm({ editingRule, accounts, nextPriority, onSave, 
                   key={cat.value}
                   type="button"
                   onClick={() => setCategory(cat.value)}
-                  className={`px-3 py-1.5 rounded-xl text-sm transition-all ${
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm transition-all ${
                     category === cat.value
                       ? 'bg-primary text-white font-medium'
                       : 'bg-surface-light border border-border text-text-secondary hover:text-text-primary'
                   }`}
                 >
-                  {cat.emoji} {cat.label}
+                  <cat.icon size={15} aria-hidden="true" /> {cat.label}
                 </button>
               ))}
             </div>
@@ -179,7 +179,7 @@ export default function RuleForm({ editingRule, accounts, nextPriority, onSave, 
               aria-label="Priority"
               className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
             />
-            <p className="text-[11px] text-text-secondary/70 mt-1.5">Lower numbers win when multiple rules match the same description.</p>
+            <p className="text-[11px] text-text-secondary mt-1.5">Lower numbers win when multiple rules match the same description.</p>
           </div>
 
           <div className="flex items-center justify-between py-3">

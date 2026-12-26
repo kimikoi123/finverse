@@ -56,8 +56,8 @@ export default function DebtForm({
 
   const isIOwe = direction === 'i_owe';
   const headerTint = isIOwe
-    ? 'bg-red-500/5 border-b border-red-500/10'
-    : 'bg-green-500/5 border-b border-green-500/10';
+    ? 'bg-danger/5 border-b border-danger/10'
+    : 'bg-success/5 border-b border-success/10';
 
   return (
     <div className="fixed inset-0 z-50 bg-bg flex flex-col">
@@ -144,7 +144,7 @@ export default function DebtForm({
               className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-2xl font-bold text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
             />
             {isKNotation(amount) && (
-              <p className="text-[11px] text-primary/70 mt-1">= {parsedAmount.toLocaleString()}</p>
+              <p className="text-[11px] text-primary mt-1">= {parsedAmount.toLocaleString()}</p>
             )}
           </div>
 
@@ -165,7 +165,7 @@ export default function DebtForm({
                 className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
               />
               {isKNotation(paidAmount) && (
-                <p className="text-[11px] text-primary/70 mt-1">= {parsedPaid.toLocaleString()}</p>
+                <p className="text-[11px] text-primary mt-1">= {parsedPaid.toLocaleString()}</p>
               )}
             </div>
           )}

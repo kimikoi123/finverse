@@ -12,16 +12,16 @@ export function getInitials(name: string): string {
 }
 
 const AVATAR_COLORS = [
-  '#7C5CFC', // rich purple
-  '#E5484D', // warm red
-  '#F5A623', // golden amber
-  '#30A46C', // forest green
-  '#3E93F8', // sky blue
-  '#D864D8', // orchid pink
-  '#E8835F', // coral
-  '#2EBDE5', // cyan
-  '#8B5CF6', // violet
-  '#F76B6B', // salmon
+  '#a8552a', // copper
+  '#8f3f4a', // garnet
+  '#86641f', // old gold
+  '#3f7355', // jade
+  '#6d5a8c', // amethyst
+  '#8a4a6d', // plum
+  '#3f6b74', // deep teal
+  '#7a5a43', // cocoa
+  '#a5483a', // brick
+  '#66702f', // olive
 ];
 
 export function getAvatarColor(index: number): string {

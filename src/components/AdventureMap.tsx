@@ -38,13 +38,13 @@ function Route({ percent }: { percent: number }) {
           stop.y;
         return (
           <g key={stop.percent} fill="none">
-            <path d={d} stroke="#112449a6" strokeWidth="7" vectorEffect="non-scaling-stroke" />
+            <path d={d} stroke="#2b160cb3" strokeWidth="7" vectorEffect="non-scaling-stroke" />
             <path d={d} stroke="#fff" strokeWidth="3" vectorEffect="non-scaling-stroke" strokeDasharray="5 5" />
             {covered > 0 && (
               <path
                 d={d}
                 pathLength="100"
-                stroke="var(--lime)"
+                stroke="var(--copper)"
                 strokeWidth="0.65"
                 strokeDasharray={covered + ' 100'}
               />

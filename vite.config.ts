@@ -15,8 +15,8 @@ export default defineConfig({
         description: 'Personal finance tracker & trip expense splitter',
         start_url: '/',
         display: 'standalone',
-        background_color: '#0a0e16',
-        theme_color: '#0a0e16',
+        background_color: '#0f0a07',
+        theme_color: '#0f0a07',
         icons: [
           { src: '/pwa-192x192.png', sizes: '192x192', type: 'image/png' },
           { src: '/pwa-512x512.png', sizes: '512x512', type: 'image/png' },

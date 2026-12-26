@@ -44,35 +44,35 @@ const CATEGORY_OPTIONS: CategoryOption[] = [
     label: 'Cash',
     description: 'Physical money on hand',
     icon: <Banknote size={22} />,
-    iconBg: 'bg-green-500/15 text-green-400',
+    iconBg: 'bg-success/15 text-success',
   },
   {
     key: 'bank',
     label: 'Bank Account',
     description: 'Savings or checking account',
     icon: <Building2 size={22} />,
-    iconBg: 'bg-blue-500/15 text-blue-400',
+    iconBg: 'bg-primary/15 text-primary',
   },
   {
     key: 'credit',
     label: 'Credit Card',
     description: 'Track credit usage and payments',
     icon: <CreditCard size={22} />,
-    iconBg: 'bg-purple-500/15 text-purple-400',
+    iconBg: 'bg-plum/15 text-plum',
   },
   {
     key: 'stocks',
     label: 'Stocks',
     description: 'Stock market investments',
     icon: <TrendingUp size={22} />,
-    iconBg: 'bg-amber-500/15 text-amber-400',
+    iconBg: 'bg-accent/15 text-accent',
   },
   {
     key: 'crypto',
     label: 'Crypto',
     description: 'Cryptocurrency holdings',
     icon: <CircleDollarSign size={22} />,
-    iconBg: 'bg-orange-500/15 text-orange-400',
+    iconBg: 'bg-rose/15 text-rose',
   },
 ];
 
@@ -783,7 +783,7 @@ function StepDetailsForm({
               className="flex-1 bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
             />
             {isKNotation(balance) && (
-              <p className="text-[11px] text-primary/70 mt-1">= {parseAmountInput(balance).toLocaleString()}</p>
+              <p className="text-[11px] text-primary mt-1">= {parseAmountInput(balance).toLocaleString()}</p>
             )}
           </div>
         </div>
@@ -810,7 +810,7 @@ function StepDetailsForm({
                 className="flex-1 bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
               />
               {isKNotation(creditLimit) && (
-                <p className="text-[11px] text-primary/70 mt-1">= {parseAmountInput(creditLimit).toLocaleString()}</p>
+                <p className="text-[11px] text-primary mt-1">= {parseAmountInput(creditLimit).toLocaleString()}</p>
               )}
             </div>
           </div>

@@ -274,8 +274,8 @@ export default function WalletTab({
           {filter === 'all' ? 'Net worth' : FILTER_OPTIONS.find(o => o.key === filter)?.label + ' total'} · {defaultCurrency}
         </p>
         <h2>{formatCurrency(filteredTotal, defaultCurrency)}</h2>
-        <p className="text-sm text-slate-200">{filterDescription[filter]}</p>
-        {converted && <p className="text-xs mt-2 text-slate-200">Estimate using {rateSource === 'fallback' ? 'fallback' : rateSource === 'cache' ? 'cached' : 'current'} exchange rates</p>}
+        <p className="text-sm text-white/85">{filterDescription[filter]}</p>
+        {converted && <p className="text-xs mt-2 text-white/85">Estimate using {rateSource === 'fallback' ? 'fallback' : rateSource === 'cache' ? 'cached' : 'current'} exchange rates</p>}
       </div>
 
       {/* Filter Pills */}

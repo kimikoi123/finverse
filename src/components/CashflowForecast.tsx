@@ -1,9 +1,10 @@
 import { useMemo } from 'react';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Banknote, CalendarDays, CalendarRange, CreditCard, Handshake } from 'lucide-react';
 import type { Transaction, Installment, DebtEntry, Account, Budget, ExchangeRates, PaydayConfig } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { computeTimeline, type ForecastEvent, type DailyBalance } from '../utils/forecast';
 import { convertToBase } from '../utils/currencies';
+import CategoryIcon, { IconTile } from './ui/CategoryIcon';
 
 interface CashflowForecastProps {
   transactions: Transaction[];
@@ -45,6 +46,20 @@ const SOURCE_LABELS: Record<string, string> = {
   scheduled: 'Scheduled',
 };
 
+// Events without a category of their own
+const SOURCE_ICONS = {
+  payday: <IconTile icon={Banknote} color="text-success" />,
+  installment: <IconTile icon={CalendarRange} color="text-primary" />,
+  debt: <IconTile icon={Handshake} color="text-rose" />,
+  'credit-card': <IconTile icon={CreditCard} color="text-accent" />,
+};
+
+function EventIcon({ event }: { event: ForecastEvent }) {
+  return event.source in SOURCE_ICONS
+    ? SOURCE_ICONS[event.source as keyof typeof SOURCE_ICONS]
+    : <CategoryIcon category={event.category ?? 'other'} />;
+}
+
 function getDaysUntil(date: Date): number {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
@@ -77,7 +92,7 @@ function UrgencyBadge({ daysUntil, isReminder }: { daysUntil: number; isReminder
   }
   if (daysUntil <= 3) {
     return (
-      <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
+      <span className="text-[9px] bg-accent/10 text-accent px-1.5 py-0.5 rounded-md font-semibold whitespace-nowrap">
         SOON
       </span>
     );
@@ -195,13 +210,7 @@ function EventRow({ event, isLast }: { event: ForecastEvent; isLast: boolean }) 
     <div
       className={`flex items-center gap-3 py-2.5 ${!isLast ? 'border-b border-border-subtle' : ''}`}
     >
-      <div
-        className={`w-9 h-9 rounded-xl flex items-center justify-center text-base shrink-0 ${
-          isInflow ? 'bg-success/10' : 'bg-danger/10'
-        }`}
-      >
-        {event.emoji}
-      </div>
+      <EventIcon event={event} />
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-1.5">
           <p className="text-sm text-text-primary truncate">{event.description}</p>
@@ -392,7 +401,7 @@ export default function CashflowForecast({
       {grouped.length === 0 ? (
         <div className="min-h-[40vh] flex items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-center">
-            <span className="text-5xl">📅</span>
+            <CalendarDays size={44} strokeWidth={1.5} className="text-primary" aria-hidden="true" />
             <h2 className="text-xl font-bold text-text-primary" data-heading>
               No upcoming events
             </h2>

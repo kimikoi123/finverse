@@ -25,9 +25,9 @@ interface ReceiptScannerProps {
 }
 
 const CONFIDENCE_STYLES: Record<string, string> = {
-  high: 'bg-green-500/15 text-green-600',
-  medium: 'bg-yellow-500/15 text-yellow-600',
-  low: 'bg-red-500/15 text-red-500',
+  high: 'bg-success/15 text-success',
+  medium: 'bg-accent/15 text-accent',
+  low: 'bg-danger/15 text-danger',
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -123,7 +123,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
 
   return (
     <div className="pt-3 border-t border-border/20">
-      <label className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest mb-2.5 block" data-heading>
+      <label className="text-[10px] font-medium text-text-secondary uppercase tracking-widest mb-2.5 block" data-heading>
         Receipt scan
       </label>
 
@@ -162,7 +162,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
         <button
           type="button"
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-4 bg-surface-light/40 border border-dashed border-border/40 rounded-xl text-sm text-text-secondary/40 hover:text-text-secondary hover:border-primary/30 transition-all"
+          className="flex items-center justify-center gap-2 w-full sm:w-auto px-4 py-4 bg-surface-light/40 border border-dashed border-border/40 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:border-primary/30 transition-all"
         >
           <Camera size={16} />
           Scan receipt
@@ -187,7 +187,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
           <button
             type="button"
             onClick={handleRemovePhoto}
-            className="p-2 text-text-secondary/40 hover:text-danger transition-colors"
+            className="p-2 text-text-secondary hover:text-danger transition-colors"
             aria-label="Remove photo"
           >
             <Trash2 size={14} />
@@ -230,7 +230,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
       {result && !scanning && (
         <div className="mt-3 bg-surface-light/60 border border-border/40 rounded-xl p-4 space-y-3 animate-scale-in">
           <div className="flex items-center justify-between">
-            <span className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest">
+            <span className="text-[10px] font-medium text-text-secondary uppercase tracking-widest">
               Extracted data
             </span>
             <span className={`text-[10px] font-medium uppercase px-2 py-0.5 rounded-full ${CONFIDENCE_STYLES[result.confidence]}`}>
@@ -240,7 +240,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
 
           {/* Editable amount */}
           <div>
-            <label className="text-[10px] text-text-secondary/50 mb-1 block">Amount</label>
+            <label className="text-[10px] text-text-secondary mb-1 block">Amount</label>
             <input
               type="text"
               inputMode="decimal"
@@ -253,7 +253,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
 
           {/* Editable description */}
           <div>
-            <label className="text-[10px] text-text-secondary/50 mb-1 block">Description</label>
+            <label className="text-[10px] text-text-secondary mb-1 block">Description</label>
             <input
               type="text"
               value={editDescription}
@@ -265,7 +265,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
 
           {/* Editable date */}
           <div>
-            <label className="text-[10px] text-text-secondary/50 mb-1 block">Date</label>
+            <label className="text-[10px] text-text-secondary mb-1 block">Date</label>
             <input
               type="date"
               value={editDate}
@@ -275,7 +275,7 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
           </div>
 
           {result.category && (
-            <p className="text-xs text-text-secondary/50">
+            <p className="text-xs text-text-secondary">
               Suggested category: <span className="text-primary font-medium">{result.category}</span>
             </p>
           )}
@@ -284,13 +284,13 @@ export default function ReceiptScanner({ onApply, onPhotoChange, initialPhoto, s
           <button
             type="button"
             onClick={() => setShowRawText(!showRawText)}
-            className="flex items-center gap-1 text-[10px] text-text-secondary/40 hover:text-text-secondary transition-colors"
+            className="flex items-center gap-1 text-[10px] text-text-secondary hover:text-text-primary transition-colors"
           >
             {showRawText ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
             Raw text
           </button>
           {showRawText && (
-            <pre className="text-[10px] text-text-secondary/50 bg-surface rounded-lg p-2 max-h-32 overflow-auto whitespace-pre-wrap break-words">
+            <pre className="text-[10px] text-text-secondary bg-surface rounded-lg p-2 max-h-32 overflow-auto whitespace-pre-wrap break-words">
               {rawText || 'No text extracted'}
             </pre>
           )}

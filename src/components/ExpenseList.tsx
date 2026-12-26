@@ -74,7 +74,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
     return (
       <div className="text-center py-10">
         <ReceiptText size={28} className="text-text-secondary/30 mx-auto mb-3" />
-        <p className="text-text-secondary/60 text-sm">No expenses yet</p>
+        <p className="text-text-secondary text-sm">No expenses yet</p>
       </div>
     );
   }
@@ -84,7 +84,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
       {/* Search & Filter Bar */}
       <div className="space-y-2.5">
         <div className="relative group">
-          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary/30 group-focus-within:text-text-secondary/50 transition-colors" />
+          <Search size={14} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-text-secondary group-focus-within:text-text-secondary/50 transition-colors" />
           <input
             type="text"
             value={searchQuery}
@@ -97,7 +97,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
             <button
               onClick={() => setSearchQuery('')}
               aria-label="Clear search"
-              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-text-secondary/30 hover:text-text-secondary transition-colors"
+              className="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 text-text-secondary hover:text-text-primary transition-colors"
             >
               <X size={14} />
             </button>
@@ -111,7 +111,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
               className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium transition-all ${
                 !selectedCategory
                   ? 'bg-primary/12 text-primary ring-1 ring-primary/20'
-                  : 'bg-surface-light/40 border border-border/30 text-text-secondary/50 hover:text-text-secondary'
+                  : 'bg-surface-light/40 border border-border/30 text-text-secondary hover:text-text-primary'
               }`}
             >
               All
@@ -126,7 +126,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                   className={`shrink-0 px-3 py-1.5 rounded-xl text-xs font-medium transition-all flex items-center gap-1 ${
                     isActive
                       ? getCategoryColor(cat.value) + ' ring-1 ring-current/20'
-                      : 'bg-surface-light/40 border border-border/30 text-text-secondary/50 hover:text-text-secondary'
+                      : 'bg-surface-light/40 border border-border/30 text-text-secondary hover:text-text-primary'
                   }`}
                 >
                   <Icon size={11} />
@@ -143,10 +143,10 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
       {filteredExpenses.length === 0 ? (
         <div className="text-center py-8">
           <Search size={22} className="text-text-secondary/25 mx-auto mb-2" />
-          <p className="text-text-secondary/50 text-sm">No matching expenses</p>
+          <p className="text-text-secondary text-sm">No matching expenses</p>
           <button
             onClick={() => { setSearchQuery(''); setSelectedCategory(null); }}
-            className="mt-2 text-xs text-primary/60 hover:text-primary transition-colors"
+            className="mt-2 text-xs text-primary hover:text-primary-hover transition-colors"
           >
             Clear filters
           </button>
@@ -154,7 +154,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
       ) : (
         <div className="space-y-2">
           {hasActiveFilters && (
-            <p className="text-xs text-text-secondary/40 px-1">
+            <p className="text-xs text-text-secondary px-1">
               {filteredExpenses.length} of {visibleExpenses.length} expenses
             </p>
           )}
@@ -186,7 +186,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                     </p>
                   </div>
                   <div className="flex items-center justify-between mt-1">
-                    <div className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-text-secondary/50 min-w-0">
+                    <div className="flex flex-wrap gap-x-1.5 gap-y-0.5 text-xs text-text-secondary min-w-0">
                       <span className="flex items-center gap-0.5 shrink-0">
                         <Calendar size={10} className="-mt-0.5" />
                         {new Date(expense.date || expense.createdAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
@@ -204,7 +204,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                           aria-expanded={openPaidByDropdown === expense.id}
                           aria-haspopup="listbox"
                         >
-                          Paid by <span className="text-primary-light/80 underline decoration-dotted underline-offset-2">{getMemberName(expense.paidBy)}</span>
+                          Paid by <span className="text-primary underline decoration-dotted underline-offset-2">{getMemberName(expense.paidBy)}</span>
                         </button>
                         {openPaidByDropdown === expense.id && (
                           <div
@@ -242,7 +242,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                       {expense.advancePayments && Object.values(expense.advancePayments).some(v => v > 0) && (
                         <>
                           <span className="shrink-0">&middot;</span>
-                          <span className="shrink-0 text-accent/70">Advance paid</span>
+                          <span className="shrink-0 text-accent">Advance paid</span>
                         </>
                       )}
                       {hasReceipt && (
@@ -251,7 +251,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                           <button
                             type="button"
                             onClick={(e) => { e.stopPropagation(); setViewingReceipt(receiptPhotos.get(expense.id)!); }}
-                            className="shrink-0 sm:hidden text-primary-light/60 hover:text-primary transition-colors flex items-center gap-0.5"
+                            className="shrink-0 sm:hidden text-primary hover:text-primary-hover transition-colors flex items-center gap-0.5"
                             aria-label="View receipt"
                           >
                             <Camera size={10} />
@@ -265,7 +265,7 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                         <button
                           onClick={() => setViewingReceipt(receiptPhotos.get(expense.id)!)}
                           aria-label="View receipt"
-                          className="hidden sm:flex min-w-[40px] min-h-[40px] items-center justify-center rounded-lg text-text-secondary/40 hover:text-primary transition-colors"
+                          className="hidden sm:flex min-w-[40px] min-h-[40px] items-center justify-center rounded-lg text-text-secondary hover:text-primary transition-colors"
                         >
                           <Camera size={14} />
                         </button>
@@ -273,14 +273,14 @@ export default function ExpenseList({ expenses, members, customCategories, onRem
                       <button
                         onClick={() => onEdit(expense)}
                         aria-label={`Edit expense: ${expense.description}`}
-                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-text-secondary/40 hover:text-primary transition-colors"
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-text-secondary hover:text-primary transition-colors"
                       >
                         <Pencil size={13} />
                       </button>
                       <button
                         onClick={() => handleRemove(expense)}
                         aria-label={`Delete expense: ${expense.description}`}
-                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-text-secondary/40 hover:text-danger transition-colors"
+                        className="min-w-[40px] min-h-[40px] flex items-center justify-center rounded-lg text-text-secondary hover:text-danger transition-colors"
                       >
                         <Trash2 size={13} />
                       </button>

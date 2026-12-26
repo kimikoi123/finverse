@@ -103,7 +103,7 @@ export default function DebtDetail({
       {/* Header */}
       <div
         className={`text-white px-4 pt-3 pb-5 rounded-b-3xl bg-gradient-to-br ${
-          isIOwe ? 'from-red-500 to-red-700' : 'from-emerald-500 to-emerald-700'
+          isIOwe ? 'from-[#9c3b2e] to-[#571c14]' : 'from-[#2a7551] to-[#123c29]'
         }`}
         style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}
       >
@@ -121,7 +121,7 @@ export default function DebtDetail({
             </button>
           </div>
         </div>
-        <div className="text-[11px] uppercase tracking-widest opacity-80">{isIOwe ? 'I owe' : 'Owed to me'}</div>
+        <div className="text-[11px] uppercase tracking-widest opacity-90">{isIOwe ? 'I owe' : 'Owed to me'}</div>
         <div className="text-2xl font-bold mt-1">{debt.personName}</div>
         <div className="mt-3 h-1.5 rounded-full bg-white/20 overflow-hidden">
           <div className="h-full rounded-full bg-white transition-all" style={{ width: `${progressPercent}%` }} />
@@ -237,9 +237,9 @@ export default function DebtDetail({
                         {parseISODateLocal(p.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         {' — '}
                         <span className="font-medium text-text-primary">{formatCurrency(p.amount, debt.currency)}</span>
-                        {p.editedAt && <span className="ml-1.5 text-[11px] text-text-secondary/70">(edited)</span>}
+                        {p.editedAt && <span className="ml-1.5 text-[11px] text-text-secondary">(edited)</span>}
                       </div>
-                      {p.notes && <div className="text-xs text-text-secondary/80 break-words">{p.notes}</div>}
+                      {p.notes && <div className="text-xs text-text-secondary break-words">{p.notes}</div>}
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <button

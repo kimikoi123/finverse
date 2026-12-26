@@ -8,6 +8,7 @@ import { parseAmountInput, isKNotation } from '../utils/amountParser';
 import { BUDGET_PRESETS, getPresetInitials } from '../utils/budgetPresets';
 import type { BudgetPreset } from '../utils/budgetPresets';
 import { ACCOUNT_COLORS } from '../hooks/useAccounts';
+import CategoryIcon from './ui/CategoryIcon';
 import LogoBadge from './ui/LogoBadge';
 
 interface CreateBudgetFlowProps {
@@ -482,7 +483,7 @@ function CategoryBudgetForm({
                         : 'bg-surface border-border'
                     }`}
                   >
-                    <span className="text-xl">{cat.emoji}</span>
+                    <CategoryIcon category={cat.value} />
                     <span
                       className={`text-sm font-medium ${
                         isSelected ? 'text-primary' : 'text-text-primary'
@@ -511,7 +512,7 @@ function CategoryBudgetForm({
             Category
           </label>
           <div className="flex items-center gap-3 bg-surface border border-border rounded-xl p-3 opacity-70">
-            <span className="text-xl">{selectedCategory.emoji}</span>
+            <CategoryIcon category={selectedCategory.value} />
             <span className="text-sm font-medium text-text-primary">
               {selectedCategory.label}
             </span>
@@ -535,7 +536,7 @@ function CategoryBudgetForm({
           autoFocus={isEditing}
         />
         {isKNotation(amount) && (
-          <p className="text-[11px] text-primary/70 mt-1">= {parseAmountInput(amount).toLocaleString()}</p>
+          <p className="text-[11px] text-primary mt-1">= {parseAmountInput(amount).toLocaleString()}</p>
         )}
       </div>
 
@@ -675,7 +676,7 @@ function CustomBudgetForm({
           autoFocus={!isCustomEntry}
         />
         {isKNotation(amount) && (
-          <p className="text-[11px] text-primary/70 mt-1">= {parseAmountInput(amount).toLocaleString()}</p>
+          <p className="text-[11px] text-primary mt-1">= {parseAmountInput(amount).toLocaleString()}</p>
         )}
       </div>
 

@@ -9,6 +9,7 @@ import { formatCurrency, isPrivacyMode } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { getNextRecurringDate } from '../utils/forecast';
 import { getNearestPayday } from '../utils/payday';
+import CategoryIcon from './ui/CategoryIcon';
 import QuickAddBar from './QuickAddBar';
 import SpendingHeatmap from './SpendingHeatmap';
 import type { ParsedTransaction } from '../utils/transactionParser';
@@ -239,7 +240,7 @@ export default function HomeDashboard({
               <button
                 type="button"
                 onClick={() => onConfirmCommitment(pendingCommitments[0]!)}
-                className="w-full mb-3 bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3 flex items-center justify-between text-left hover:bg-amber-500/15 transition-colors"
+                className="w-full mb-3 bg-accent/10 border border-accent/30 rounded-2xl p-3 flex items-center justify-between text-left hover:bg-accent/15 transition-colors"
               >
                 <div>
                   <p className="text-sm font-semibold text-accent">
@@ -247,7 +248,7 @@ export default function HomeDashboard({
                       ? '1 bill needs confirmation'
                       : `${pendingCommitments.length} bills need confirmation`}
                   </p>
-                  <p className="text-xs text-accent/80 mt-0.5">
+                  <p className="text-xs text-accent mt-0.5">
                     {pendingCommitments[0]!.name}
                     {pendingCommitments.length > 1 ? ` + ${pendingCommitments.length - 1} more` : ''}
                   </p>
@@ -306,7 +307,7 @@ export default function HomeDashboard({
                   const expense = txn.type === 'expense';
                   return (
                     <div key={txn.id} className="flex items-center gap-3 py-3">
-                      <span className="quest-icon">{cat.emoji}</span>
+                      <CategoryIcon category={txn.category} />
                       <div className="flex-1 min-w-0 text-sm">
                         <p className="truncate font-semibold">{txn.description || cat.label}</p>
                         <p className="text-xs text-text-secondary">
@@ -381,9 +382,7 @@ export default function HomeDashboard({
                                 idx < upcomingRecurring.income.length - 1 ? 'border-b border-border-subtle' : ''
                               }`}
                             >
-                              <div className="w-9 h-9 rounded-xl bg-success/10 flex items-center justify-center text-base shrink-0">
-                                {catDef.emoji}
-                              </div>
+                              <CategoryIcon category={r.txn.category} />
                               <div className="flex-1 min-w-0">
                                 <p className="text-sm text-text-primary truncate">
                                   {r.txn.description || catDef.label}
@@ -418,9 +417,7 @@ export default function HomeDashboard({
                                 idx < upcomingRecurring.expenses.length - 1 ? 'border-b border-border-subtle' : ''
                               }`}
                             >
-                              <div className="w-9 h-9 rounded-xl bg-danger/10 flex items-center justify-center text-base shrink-0">
-                                {catDef.emoji}
-                              </div>
+                              <CategoryIcon category={r.txn.category} />
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2">
                                   <p className="text-sm text-text-primary truncate">

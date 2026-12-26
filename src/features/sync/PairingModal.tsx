@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { X, RefreshCw } from 'lucide-react';
+import { CircleCheck, X, RefreshCw } from 'lucide-react';
 import { listDevices, pairInit, type PairInitResponse } from '../../sync/syncApi';
 import QrCodeDisplay from './QrCodeDisplay';
 
@@ -98,7 +98,7 @@ export default function PairingModal({ onClose, initialDeviceCount }: Props) {
         <div className="px-5 py-6 flex flex-col items-center gap-5">
           {joined ? (
             <div className="text-center py-8">
-              <div className="text-4xl mb-3">✅</div>
+              <CircleCheck size={44} strokeWidth={1.5} className="mx-auto mb-3 text-success" aria-hidden="true" />
               <h3 className="text-base font-semibold text-text-primary mb-1">Device joined!</h3>
               <p className="text-xs text-text-secondary">Your data will sync to the new device shortly.</p>
             </div>
@@ -112,7 +112,7 @@ export default function PairingModal({ onClose, initialDeviceCount }: Props) {
                 <p className="text-2xl font-mono font-semibold text-text-primary tracking-widest">
                   {token.token}
                 </p>
-                <p className="text-[11px] text-text-secondary/70 mt-1">
+                <p className="text-[11px] text-text-secondary mt-1">
                   Expires in 10 minutes · single use
                 </p>
               </div>
@@ -120,7 +120,7 @@ export default function PairingModal({ onClose, initialDeviceCount }: Props) {
                 On your other device, open Finverse → Settings → Sync and choose
                 <span className="text-text-primary"> Pair with existing device</span>.
               </p>
-              <div className="w-full flex items-center justify-center gap-2 text-[11px] text-text-secondary/70">
+              <div className="w-full flex items-center justify-center gap-2 text-[11px] text-text-secondary">
                 <div className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
                 Waiting for new device…
               </div>

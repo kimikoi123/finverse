@@ -157,7 +157,7 @@ export default function TripDashboard({
         <HistoryButton onClick={onOpenHistory} label="Trip history" />
         <button
           onClick={handleShare}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-text-secondary/60 hover:text-text-primary hover:bg-surface-light/50 border border-border/40 hover:border-border transition-all"
+          className="flex items-center gap-1.5 px-3 py-2 rounded-xl text-sm text-text-secondary hover:text-text-primary hover:bg-surface-light/50 border border-border/40 hover:border-border transition-all"
         >
           <Share2 size={13} />
           <span className="hidden sm:inline">Share Trip</span>
@@ -169,25 +169,25 @@ export default function TripDashboard({
         <div className="bg-surface rounded-2xl border border-border p-4 relative overflow-hidden">
           <UsersIcon size={32} className="absolute top-3 right-3 text-text-secondary/[0.06]" />
           <p className="text-2xl sm:text-3xl font-bold text-text-primary tracking-tight" data-heading>{trip.members.length}</p>
-          <p className="text-[10px] text-text-secondary/50 uppercase tracking-wider mt-1 font-medium" data-heading>Members</p>
+          <p className="text-[10px] text-text-secondary uppercase tracking-wider mt-1 font-medium" data-heading>Members</p>
         </div>
         <div className="bg-surface rounded-2xl border border-border p-4 relative overflow-hidden">
           <Receipt size={32} className="absolute top-3 right-3 text-text-secondary/[0.06]" />
           <p className="text-2xl sm:text-3xl font-bold text-text-primary tracking-tight" data-heading>{nonSettlementExpenses.length}</p>
-          <p className="text-[10px] text-text-secondary/50 uppercase tracking-wider mt-1 font-medium" data-heading>Expenses</p>
+          <p className="text-[10px] text-text-secondary uppercase tracking-wider mt-1 font-medium" data-heading>Expenses</p>
         </div>
         <div className="col-span-2 sm:col-span-1 bg-gradient-to-br from-primary/8 via-surface to-accent/5 rounded-2xl border border-primary/15 p-4 relative overflow-hidden">
           <p className="text-xl sm:text-2xl font-bold text-accent truncate tracking-tight" style={{ fontVariantNumeric: 'tabular-nums' }} data-heading>
             {isPrivacyMode() ? '••••' : `${CURRENCIES[trip.baseCurrency]?.symbol}${totalAmount.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </p>
           <div className="flex items-center gap-2 mt-1">
-            <p className="text-[10px] text-text-secondary/50 uppercase tracking-wider font-medium" data-heading>Total ({trip.baseCurrency})</p>
+            <p className="text-[10px] text-text-secondary uppercase tracking-wider font-medium" data-heading>Total ({trip.baseCurrency})</p>
             {/* Inline exchange rate status */}
-            <span className="text-[9px] text-text-secondary/30 flex items-center gap-1">
+            <span className="text-[9px] text-text-secondary flex items-center gap-1">
               {exchangeRates.source === 'fallback' ? (
                 <WifiOff size={8} />
               ) : (
-                <Wifi size={8} className="text-success/50" />
+                <Wifi size={8} className="text-success" />
               )}
               {exchangeRates.source === 'api' && 'Live'}
               {exchangeRates.source === 'cache' && 'Cached'}
@@ -224,7 +224,7 @@ export default function TripDashboard({
               className={`flex-1 flex flex-col sm:flex-row items-center justify-center gap-0.5 sm:gap-1.5 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 relative ${
                 isActive
                   ? 'bg-surface-elevated text-text-primary shadow-layered-sm ring-1 ring-white/[0.04]'
-                  : 'text-text-secondary/50 hover:text-text-secondary'
+                  : 'text-text-secondary hover:text-text-primary'
               }`}
             >
               <Icon size={15} />
@@ -243,7 +243,7 @@ export default function TripDashboard({
           {trip.members.length >= 1 && !showExpenseForm && (
             <button
               onClick={() => setShowExpenseForm(true)}
-              className="w-full py-3.5 border border-dashed border-border/50 hover:border-primary/40 rounded-2xl text-sm text-text-secondary/50 hover:text-primary transition-all flex items-center justify-center gap-2"
+              className="w-full py-3.5 border border-dashed border-border/50 hover:border-primary/40 rounded-2xl text-sm text-text-secondary hover:text-primary transition-all flex items-center justify-center gap-2"
             >
               <Plus size={15} />
               Add Expense
@@ -252,12 +252,12 @@ export default function TripDashboard({
 
           {trip.members.length < 1 && (
             <div className="bg-accent/8 border border-accent/20 rounded-2xl p-4 text-center">
-              <p className="text-sm text-accent/80">
+              <p className="text-sm text-accent">
                 Add a member before creating expenses
               </p>
               <button
                 onClick={() => setActiveTab('members')}
-                className="mt-2 text-xs text-accent/60 hover:text-accent underline transition-colors"
+                className="mt-2 text-xs text-accent underline transition-colors"
               >
                 Go to Members
               </button>

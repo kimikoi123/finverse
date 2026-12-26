@@ -11,6 +11,7 @@ import { formatDisplayDate } from '../utils/dates';
 import AccountCharts from './AccountCharts';
 import ConfirmDialog from './ui/ConfirmDialog';
 import LogoBadge from './ui/LogoBadge';
+import CategoryIcon from './ui/CategoryIcon';
 
 interface AccountDetailProps {
   account: Account;
@@ -48,9 +49,7 @@ function TransactionRow({ transaction }: { transaction: Transaction }) {
   const isIncome = transaction.type === 'income';
   return (
     <div className="flex items-center gap-3 py-3">
-      <div className="w-9 h-9 rounded-xl bg-surface-light flex items-center justify-center text-base shrink-0">
-        {catDef.emoji}
-      </div>
+      <CategoryIcon category={transaction.category} />
       <div className="flex-1 min-w-0">
         <p className="text-sm font-medium text-text-primary truncate">{transaction.description || catDef.label}</p>
         <p className="text-xs text-text-secondary">{catDef.label}</p>

@@ -903,7 +903,7 @@ function App() {
 
   if (loading || prefsLoading) {
     return (
-      <div className="min-h-screen bg-bg">
+      <div className="min-h-screen">
         <div className="bg-surface px-4 py-3.5 sm:px-6 border-b border-border/50">
           <div className="max-w-2xl mx-auto flex items-center justify-between">
             <div className="flex items-center gap-3">
@@ -939,7 +939,7 @@ function App() {
   const showAccountDetail = activeTab === 'wallet' && selectedAccount !== null;
 
   return (
-    <div className="min-h-screen bg-bg" style={{ paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
+    <div className="min-h-screen" style={{ paddingLeft: 'env(safe-area-inset-left, 0px)', paddingRight: 'env(safe-area-inset-right, 0px)' }}>
       <Header
         activeTab={activeTab}
         onTabChange={changeTab}

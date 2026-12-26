@@ -98,7 +98,7 @@ function Player({ board, onOutfits }: { board: QuestBoardModel; onOutfits: () =>
         <p className="text-xs font-semibold">
           {xp % levelSize} / {levelSize} XP to level {level + 1}
         </p>
-        <div className="mt-4 flex items-center gap-1.5 text-xs text-slate-200">
+        <div className="mt-4 flex items-center gap-1.5 text-xs text-white/85">
           <CalendarCheck2 size={15} />
           {checkIns} check-in{checkIns === 1 ? '' : 's'} · {xp} total XP
         </div>
@@ -165,7 +165,7 @@ export function Campaign({
               </div>
               <p
                 className={
-                  'text-slate-200' +
+                  'text-white/85' +
                   (!stats.linked && !goal.deadline && stats.percent < 100 ? ' milestone-tip' : '')
                 }
               >

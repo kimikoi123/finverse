@@ -4,6 +4,7 @@ import type { Transaction, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { todayISO, yesterdayISO } from '../utils/dates';
+import CategoryIcon from './ui/CategoryIcon';
 import ExportSheet from './ExportSheet';
 import ImportStatementSheet from './ImportStatementSheet';
 
@@ -211,14 +212,7 @@ export default function HistoryTab({ transactions, accounts, defaultCurrency, di
                         isLast ? '' : ' border-b border-border-subtle'
                       }`}
                     >
-                      {/* Emoji icon */}
-                      <div
-                        className={`w-[38px] h-[38px] rounded-xl flex items-center justify-center text-base shrink-0 ${
-                          isExpense ? 'bg-danger/10' : 'bg-success/10'
-                        }`}
-                      >
-                        {cat.emoji}
-                      </div>
+                      <CategoryIcon category={t.category} />
 
                       {/* Description + category */}
                       <div className="flex-1 min-w-0">
