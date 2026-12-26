@@ -77,7 +77,7 @@ export default function ConfirmDialog({
             {title}
           </h2>
           {message && (
-            <p className="text-sm text-text-secondary/60 mt-1.5">{message}</p>
+            <p className="text-sm text-text-secondary mt-1.5">{message}</p>
           )}
         </div>
 

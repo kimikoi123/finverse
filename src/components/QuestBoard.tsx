@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   Award,
@@ -8,6 +8,7 @@ import {
   CircleCheck,
   ClipboardCheck,
   Coins,
+  Info,
   ListChecks,
   Map as MapIcon,
   Medal,
@@ -54,7 +55,8 @@ const icons = {
   custom: Flag,
   budget: PieChart,
 };
-const filters = ['All', 'Daily', 'Weekly', 'Monthly', 'Milestones', 'Completed'] as const;
+const filters = ['All', 'Completed'] as const;
+const kinds: Quest['kind'][] = ['Daily', 'Weekly', 'Monthly', 'Milestone'];
 
 const sections = [
   { name: 'Board', title: 'Quest board', icon: ListChecks },
@@ -98,7 +100,7 @@ function Player({ board, onOutfits }: { board: QuestBoardModel; onOutfits: () =>
         <p className="text-xs font-semibold">
           {xp % levelSize} / {levelSize} XP to level {level + 1}
         </p>
-        <div className="mt-4 flex items-center gap-1.5 text-xs text-slate-200">
+        <div className="mt-4 flex items-center gap-1.5 text-xs text-white/85">
           <CalendarCheck2 size={15} />
           {checkIns} check-in{checkIns === 1 ? '' : 's'} · {xp} total XP
         </div>
@@ -114,13 +116,16 @@ export function Campaign({
   onSaveMoney,
   onMap,
   onOpenAccount,
+  compact,
 }: Pick<Props, 'board' | 'onNewGoal' | 'onManageGoals' | 'onSaveMoney'> & {
+  compact?: boolean; // Home: the goal, its progress and one button
   onMap?: () => void;
   onOpenAccount?: Props['onOpenAccount'];
 }) {
   const { featured: goal, goals, accounts } = board;
   const stats = goal && goalProgress(goal, accounts);
   const canAdd = goal && stats?.valid && !stats.linked && stats.percent < 100;
+  const tipOnly = canAdd && !goal.deadline;
   return (
     <section className="campaign art-panel">
       <div className="flex justify-between items-center">
@@ -163,25 +168,22 @@ export function Campaign({
                 </div>
                 <b className="text-xs">{stats.percent}%</b>
               </div>
-              <p
-                className={
-                  'text-slate-200' +
-                  (!stats.linked && !goal.deadline && stats.percent < 100 ? ' milestone-tip' : '')
-                }
-              >
-                {stats.percent >= 100
-                  ? 'Goal reached!'
-                  : stats.linked
-                    ? 'Linked to ' + stats.linked.name
-                    : 'Up to 500 XP across 4 milestones'}
-                {goal.deadline &&
-                  ' · Due ' +
-                    parseISODateLocal(goal.deadline).toLocaleDateString(undefined, {
-                      month: 'short',
-                      day: 'numeric',
-                      year: 'numeric',
-                    })}
-              </p>
+              {!(compact && tipOnly) && (
+                <p className={tipOnly ? 'text-white/85 milestone-tip' : 'text-white/85'}>
+                  {stats.percent >= 100
+                    ? 'Goal reached!'
+                    : stats.linked
+                      ? 'Linked to ' + stats.linked.name
+                      : 'Up to 500 XP across 4 milestones'}
+                  {goal.deadline &&
+                    ' · Due ' +
+                      parseISODateLocal(goal.deadline).toLocaleDateString(undefined, {
+                        month: 'short',
+                        day: 'numeric',
+                        year: 'numeric',
+                      })}
+                </p>
+              )}
             </>
           ) : (
             <p>Check your goal’s linked account and currency in Plan.</p>
@@ -197,9 +199,11 @@ export function Campaign({
                 View account
               </button>
             )}
-            <button className="ghost-btn" onClick={onManageGoals}>
-              Manage goals <ChevronRight size={15} />
-            </button>
+            {!(compact && canAdd) && (
+              <button className="ghost-btn" onClick={onManageGoals}>
+                Manage goals <ChevronRight size={15} />
+              </button>
+            )}
           </div>
         </>
       ) : (
@@ -218,24 +222,27 @@ export function Campaign({
 function QuestRow({
   quest,
   board,
+  compact,
   onDelete,
   onGoal,
   onBudgets,
 }: {
   quest: Quest;
   board: QuestBoardModel;
+  compact?: boolean; // Home: a plain checklist
   onDelete?: (id: string) => void;
   onGoal?: () => void;
   onBudgets?: () => void;
 }) {
   const { id, title, kind, xp, done, hint, manual, customId, icon } = quest;
+  const [explained, setExplained] = useState(false);
   const claimed = Boolean(board.state.claims[id]);
   const Icon = icons[icon];
   const interactive = manual && !claimed;
   const goalLink = icon === 'goal' && !done && onGoal;
   const Action = interactive || goalLink ? 'button' : 'div';
   return (
-    <div className={'quest-row' + (done ? ' done' : '')}>
+    <div className={'quest-row' + (done ? ' done' : '')} id={customId && 'quest-' + customId}>
       <Action
         className="quest-action"
         onClick={interactive ? () => board.toggle(quest) : goalLink || undefined}
@@ -243,27 +250,33 @@ function QuestRow({
         aria-checked={interactive ? done : undefined}
       >
         {manual && <span className="tick">{done && <Check size={15} strokeWidth={3} />}</span>}
-        <span className={'quest-icon ' + icon}>
-          <Icon size={21} />
-        </span>
-        <span className="flex flex-col gap-1 min-w-0 grow">
+        {!compact && (
+          <span className={'quest-icon ' + icon}>
+            <Icon size={21} />
+          </span>
+        )}
+        <span className="quest-copy">
           <b>{title}</b>
-          <span className="quest-hint">{hint}</span>
           {quest.progress && !done && (
-            <span className="task-progress" aria-hidden="true">
-              <span style={{ width: (quest.progress.count / quest.progress.target) * 100 + '%' }} />
+            <span className="task-progress">
+              <span>
+                <span style={{ width: (quest.progress.count / quest.progress.target) * 100 + '%' }} />
+              </span>
+              {quest.progress.count} of {quest.progress.target}
             </span>
           )}
           <span className="quest-tags">
-            <span>{kind}</span>
-            <span>
+            {!compact && <span>{kind}</span>}
+            <span className="quest-xp">
               <Star size={13} fill="currentColor" /> +{xp} XP
             </span>
-            <span className="quest-coins">
-              <Coins size={13} /> +{coinsFor(xp)} <span className="sr-only">coins</span>
-            </span>
+            {!compact && (
+              <span className="quest-coins">
+                <Coins size={13} /> +{coinsFor(xp)} <span className="sr-only">coins</span>
+              </span>
+            )}
             {done && (
-              <span>
+              <span className="quest-state">
                 <CircleCheck size={13} />
                 {claimed ? 'Claimed' : 'Ready'}
               </span>
@@ -278,6 +291,17 @@ function QuestRow({
           Open budgets <ChevronRight size={14} />
         </button>
       )}
+      {!compact && (
+        <button
+          className="icon-btn quest-info"
+          aria-label={'About ' + title}
+          title="What is this?"
+          aria-expanded={explained}
+          onClick={() => setExplained(!explained)}
+        >
+          <Info size={17} />
+        </button>
+      )}
       {customId && onDelete && (
         <button
           className="icon-btn hover:text-danger"
@@ -287,6 +311,7 @@ function QuestRow({
           <Trash2 size={17} />
         </button>
       )}
+      {explained && <p className="quest-hint">{hint}</p>}
     </div>
   );
 }
@@ -325,7 +350,7 @@ export function DailyQuests({ board, onOpen }: { board: QuestBoardModel; onOpen:
           Quest board <ArrowRight size={15} />
         </button>
       </div>
-      <div className="flex items-center gap-3 text-xs mb-4 font-semibold">
+      <div className="flex items-center gap-3 text-xs mb-3 font-semibold">
         <span className="text-primary">Lv. {board.level}</span>
         <div className="progress-track grow">
           <div style={{ width: percent + '%' }} />
@@ -334,17 +359,15 @@ export function DailyQuests({ board, onOpen }: { board: QuestBoardModel; onOpen:
           {board.xp % levelSize} / {levelSize} XP
         </span>
       </div>
-      <div className="grid gap-2.5">
-        {daily.slice(0, 3).map((quest) => (
-          <QuestRow key={quest.id} quest={quest} board={board} />
-        ))}
-        {daily.length > 3 && (
-          <button onClick={onOpen} className="text-sm text-primary">
-            See all {daily.length} daily quests
-          </button>
-        )}
-        <Rewards board={board} />
-      </div>
+      {daily.slice(0, 3).map((quest) => (
+        <QuestRow compact key={quest.id} quest={quest} board={board} />
+      ))}
+      {daily.length > 3 && (
+        <button onClick={onOpen} className="w-full py-2.5 text-sm text-primary border-t border-border-subtle">
+          See all {daily.length} daily quests
+        </button>
+      )}
+      <Rewards board={board} />
     </section>
   );
 }
@@ -361,15 +384,25 @@ export default function QuestBoard(props: Props) {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [frequency, setFrequency] = useState<QuestProgress['custom'][number]['frequency']>('once');
-  const { quests, state } = board;
-  const monthly = quests.filter((q) => q.kind === 'Monthly');
+  const { state } = board;
+  const quests = useMemo(
+    () => [...board.quests].sort((a, b) => kinds.indexOf(a.kind) - kinds.indexOf(b.kind)),
+    [board.quests],
+  );
+
+  // A new quest lands among the others of its kind, so bring it into view.
+  const justAdded = useRef(false);
+  const newest = state.custom[state.custom.length - 1]?.id;
+  useEffect(() => {
+    if (!justAdded.current) return;
+    justAdded.current = false;
+    document.getElementById('quest-' + newest)?.scrollIntoView({ block: 'center' });
+  }, [newest]);
+
   const completed =
     filter === 'Completed'
       ? Object.entries({ ...state.claims, ...board.ready }).sort(([, a], [, b]) => b.date.localeCompare(a.date))
       : [];
-  const visible = quests.filter(
-    (q) => filter === 'All' || filter === q.kind || (filter === 'Milestones' && q.kind === 'Milestone'),
-  );
 
   return (
     <div className="workspace animate-fade-in">
@@ -418,17 +451,10 @@ export default function QuestBoard(props: Props) {
                 onSubmit={(e) => {
                   e.preventDefault();
                   if (!title.trim()) return;
+                  justAdded.current = true;
                   void board.add(title.trim(), frequency);
                   setAdding(false);
-                  setFilter(
-                    frequency === 'once'
-                      ? 'Milestones'
-                      : frequency === 'daily'
-                        ? 'Daily'
-                        : frequency === 'monthly'
-                          ? 'Monthly'
-                          : 'Weekly',
-                  );
+                  setFilter('All');
                   setTitle('');
                 }}
               >
@@ -478,28 +504,14 @@ export default function QuestBoard(props: Props) {
                 </button>
               ))}
             </div>
-            <div className="grid gap-3">
+            <div className="quest-list">
               <Rewards board={board} />
-              {filter === 'Monthly' && (
-                <div className="month-banner">
-                  <CalendarCheck2 size={24} />
-                  <div>
-                    <h2>
-                      {parseISODateLocal(board.today).toLocaleDateString('en-US', { month: 'long' })} challenges
-                    </h2>
-                    <p>New challenges on the 1st. Earned rewards carry over.</p>
-                  </div>
-                  <b>
-                    {monthly.filter((q) => q.done).length} / {monthly.length}
-                  </b>
-                </div>
-              )}
               {filter === 'Completed' ? (
                 completed.length === 0 ? (
                   <p className="text-sm text-text-secondary py-8 text-center">Check off a quest to see it here.</p>
                 ) : (
                   completed.map(([id, reward]) => (
-                    <div key={id} className="flex gap-3 items-center text-sm border-b border-border py-3">
+                    <div key={id} className="flex gap-3 items-center text-sm border-t border-border-subtle first:border-0 py-3">
                       <ShieldCheck size={22} className="shrink-0 text-success" />
                       <div className="flex-1 min-w-0 wrap-anywhere">
                         <b>{reward.title}</b>
@@ -512,7 +524,7 @@ export default function QuestBoard(props: Props) {
                   ))
                 )
               ) : (
-                visible.map((quest) => (
+                quests.map((quest) => (
                   <QuestRow
                     key={quest.id}
                     quest={quest}

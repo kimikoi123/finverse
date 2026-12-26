@@ -106,7 +106,7 @@ function ActivityRow({ entry, showFeature }: { entry: ActivityEntry; showFeature
             <p className="text-sm font-semibold text-text-primary">{activityTitle(entry)}</p>
             <p className="text-xs text-text-secondary truncate">
               {entry.entityName}
-              {showFeature && <span className="text-text-secondary/60"> · {FEATURE_LABELS[entry.feature]}</span>}
+              {showFeature && <span className="text-text-secondary"> · {FEATURE_LABELS[entry.feature]}</span>}
             </p>
           </div>
           <div className="text-right shrink-0">
@@ -115,7 +115,7 @@ function ActivityRow({ entry, showFeature }: { entry: ActivityEntry; showFeature
                 {sign}{formatCurrency(entry.amount, entry.currency)}
               </p>
             )}
-            <p className="text-[11px] text-text-secondary/70">{timeLabel(entry.createdAt)}</p>
+            <p className="text-[11px] text-text-secondary">{timeLabel(entry.createdAt)}</p>
           </div>
         </div>
 
@@ -123,7 +123,7 @@ function ActivityRow({ entry, showFeature }: { entry: ActivityEntry; showFeature
           <ul className="mt-1.5 space-y-0.5">
             {entry.changes.map((c, i) => (
               <li key={`${c.label}-${i}`} className="text-xs text-text-secondary flex flex-wrap items-center gap-x-1.5">
-                <span className="text-text-secondary/70">{c.label}:</span>
+                <span className="text-text-secondary">{c.label}:</span>
                 {c.from === null ? (
                   <span className="text-text-primary font-medium">{formatActivityValue(c.to, c.kind, entry.currency)}</span>
                 ) : (
@@ -140,7 +140,7 @@ function ActivityRow({ entry, showFeature }: { entry: ActivityEntry; showFeature
 
         {entry.detail && <p className="text-xs text-text-secondary mt-1">{entry.detail}</p>}
         {entry.notes && (
-          <p className="text-xs text-text-secondary/90 mt-1.5 pl-2 border-l-2 border-border break-words">{entry.notes}</p>
+          <p className="text-xs text-text-secondary mt-1.5 pl-2 border-l-2 border-border break-words">{entry.notes}</p>
         )}
       </div>
     </li>
@@ -220,7 +220,7 @@ export default function ActivityLog({ entries, title, initialFeature, entityId, 
 
       {scoped.length > 0 && (
         <div className="relative mb-4">
-          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary/60" />
+          <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-secondary" />
           <input
             type="text"
             value={search}
@@ -250,7 +250,7 @@ export default function ActivityLog({ entries, title, initialFeature, entityId, 
           <p className="text-text-secondary font-medium">
             {scoped.length === 0 ? 'No activity yet' : 'Nothing matches'}
           </p>
-          <p className="text-sm text-text-secondary/70 mt-1">
+          <p className="text-sm text-text-secondary mt-1">
             {scoped.length === 0
               ? 'Every add, edit, payment and deletion will be listed here.'
               : 'Try another filter or search term.'}

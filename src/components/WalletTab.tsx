@@ -1,4 +1,5 @@
-import { useState } from 'react';
+import { useRef, useState, type CSSProperties } from 'react';
+import { flushSync } from 'react-dom';
 import {
   DndContext,
   DragOverlay,
@@ -8,209 +9,54 @@ import {
   useSensor,
   useSensors,
 } from '@dnd-kit/core';
-import type { DragStartEvent, DragEndEvent } from '@dnd-kit/core';
-import {
-  SortableContext,
-  rectSortingStrategy,
-  useSortable,
-} from '@dnd-kit/sortable';
+import type { DragStartEvent, DragOverEvent } from '@dnd-kit/core';
+import { SortableContext, arrayMove, useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { Plus, TrendingUp } from 'lucide-react';
+import { Plus } from 'lucide-react';
 import type { Account, ExchangeRates, RateSource } from '../types';
 import { walletTotal } from '../utils/wallet';
 import { formatCurrency } from '../utils/currencies';
-import { getInstitution } from '../utils/institutions';
-import { buildCardBackground, CARD_INSET_SHADOW } from '../utils/accountColors';
-import LogoBadge from './ui/LogoBadge';
+import WalletCard from './WalletCard';
 
 interface WalletTabProps {
   accounts: Account[];
   exchangeRates: ExchangeRates;
   rateSource: RateSource;
   defaultCurrency: string;
+  frontId: string | null; // the card last brought forward; the first one otherwise
+  onBringForward: (id: string | null) => void;
   onAddAccount: () => void;
   onSelectAccount: (id: string) => void;
-  onReorderAccounts: (activeId: string, overId: string) => void;
+  onReorderAccounts: (ids: string[]) => void;
 }
 
 type FilterType = 'all' | 'debit' | 'credit' | 'investments';
 
-const FILTER_OPTIONS: { key: FilterType; label: string }[] = [
-  { key: 'all', label: 'All' },
-  { key: 'debit', label: 'Debit' },
-  { key: 'credit', label: 'Credit' },
-  { key: 'investments', label: 'Investments' },
-];
+const FILTERS: Record<FilterType, { label: string; total: string; description: string; types?: Account['type'][] }> = {
+  all: { label: 'All', total: 'Net worth', description: 'Assets minus credit-card debt' },
+  debit: { label: 'Debit', total: 'Debit total', description: 'Debit and e-wallet balances', types: ['debit', 'ewallet'] },
+  credit: { label: 'Credit', total: 'Credit total', description: 'Total owed across credit cards', types: ['credit'] },
+  investments: { label: 'Investments', total: 'Investments total', description: 'Stock and crypto holdings', types: ['stocks', 'crypto'] },
+};
 
-function filterAccounts(accounts: Account[], filter: FilterType): Account[] {
-  switch (filter) {
-    case 'debit':
-      return accounts.filter((a) => a.type === 'debit' || a.type === 'ewallet');
-    case 'credit':
-      return accounts.filter((a) => a.type === 'credit');
-    case 'investments':
-      return accounts.filter((a) => a.type === 'stocks' || a.type === 'crypto');
-    default:
-      return accounts;
-  }
-}
+// More cards than this fold behind "Show all".
+const STACK_SIZE = 6;
 
-function DebitCard({ account, onClick }: { account: Account; onClick: () => void }) {
-  const inst = account.institution ? getInstitution(account.institution) : null;
-  const typeLabel = account.type === 'ewallet' ? 'E-wallet' : 'Debit';
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-2xl p-4 min-h-[140px] h-full w-full flex flex-col justify-between text-left overflow-hidden hover:brightness-110 active:scale-[0.98] transition-all"
-      style={{ background: buildCardBackground(account), boxShadow: CARD_INSET_SHADOW }}
-    >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <LogoBadge logo={inst?.logo} name={inst?.name ?? account.name} color="rgba(255,255,255,0.2)" size="sm" variant="rounded" />
-          <span className="font-semibold text-sm text-white truncate">{account.name}</span>
-        </div>
-        <p className="text-xs text-white/70 mt-1">
-          {typeLabel} &bull; {account.currency}
-        </p>
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] text-white/60 uppercase">Balance</p>
-        <p className="text-base sm:text-lg font-bold text-white tabular-nums truncate">
-          {formatCurrency(account.balance, account.currency)}
-        </p>
-        {account.interestRate != null && (
-          <p className="text-[10px] text-white/60">{account.interestRate}% yearly</p>
-        )}
-      </div>
-    </button>
-  );
-}
-
-function CreditCard({ account, onClick }: { account: Account; onClick: () => void }) {
-  const inst = account.institution ? getInstitution(account.institution) : null;
-  const limit = account.creditLimit ?? 0;
-  const usagePercent = limit > 0 ? Math.min((account.balance / limit) * 100, 100) : 0;
-  const remaining = Math.max(limit - account.balance, 0);
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-2xl p-4 min-h-[140px] h-full w-full flex flex-col justify-between text-left overflow-hidden hover:brightness-110 active:scale-[0.98] transition-all"
-      style={{ background: buildCardBackground(account), boxShadow: CARD_INSET_SHADOW }}
-    >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <LogoBadge logo={inst?.logo} name={inst?.name ?? account.name} color="rgba(255,255,255,0.2)" size="sm" variant="rounded" />
-          <span className="font-semibold text-sm text-white flex-1 truncate">{account.name}</span>
-          <span className="text-white/50 text-sm shrink-0">...</span>
-        </div>
-        <p className="text-xs text-white/70 mt-1">
-          Credit &bull; {account.currency}
-          {account.dueDay != null && <> &bull; due day {account.dueDay}</>}
-        </p>
-      </div>
-      <div>
-        <div className="w-full h-1.5 rounded-full bg-white/20 mt-2">
-          <div
-            className="h-full rounded-full bg-white"
-            style={{ width: `${usagePercent}%` }}
-          />
-        </div>
-        <div className="flex justify-between gap-2 mt-1">
-          <span className="text-[10px] text-white/60 shrink-0">{Math.round(usagePercent)}% used</span>
-          <span className="text-[10px] text-white/60 tabular-nums truncate">
-            {formatCurrency(remaining, account.currency)} left
-          </span>
-        </div>
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] text-white/60 uppercase">Used Credit</p>
-        <p className="text-base sm:text-lg font-bold text-white tabular-nums truncate">
-          {formatCurrency(account.balance, account.currency)}
-        </p>
-      </div>
-    </button>
-  );
-}
-
-function InvestmentCard({ account, onClick }: { account: Account; onClick: () => void }) {
-  const typeLabel = account.type === 'crypto' ? 'Crypto' : 'Stocks';
-  const units = account.units ?? 0;
-  const pricePerUnit = account.pricePerUnit ?? 0;
-  const totalValue = units * pricePerUnit;
-
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      className="rounded-2xl p-4 min-h-[140px] h-full w-full flex flex-col justify-between text-left overflow-hidden hover:brightness-110 active:scale-[0.98] transition-all"
-      style={{ background: buildCardBackground(account), boxShadow: CARD_INSET_SHADOW }}
-    >
-      <div className="min-w-0">
-        <div className="flex items-center gap-2 min-w-0">
-          <TrendingUp className="w-5 h-5 text-white shrink-0" />
-          <span className="font-semibold text-sm text-white truncate">{account.name}</span>
-        </div>
-        <p className="text-xs text-white/70 mt-1 truncate">
-          {typeLabel}
-          {account.ticker && <> &bull; {account.ticker}</>}
-          {' '}&bull; {account.currency}
-        </p>
-      </div>
-      <div className="min-w-0">
-        <p className="text-[10px] text-white/60 uppercase">Balance</p>
-        <p className="text-base sm:text-lg font-bold text-white tabular-nums truncate">
-          {formatCurrency(totalValue, account.currency)}
-        </p>
-        <p className="text-[10px] text-white/60">
-          {units} units &bull; {formatCurrency(pricePerUnit, account.currency)}
-        </p>
-      </div>
-    </button>
-  );
-}
-
-function AccountCard({ account, onSelect }: { account: Account; onSelect: (id: string) => void }) {
-  const handleClick = () => onSelect(account.id);
-
-  switch (account.type) {
-    case 'credit':
-      return <CreditCard account={account} onClick={handleClick} />;
-    case 'stocks':
-    case 'crypto':
-      return <InvestmentCard account={account} onClick={handleClick} />;
-    default:
-      return <DebitCard account={account} onClick={handleClick} />;
-  }
-}
-
-function SortableAccountCard({
-  account,
-  onSelect,
-}: {
+function StackedCard({ account, depth, sortable, onClick }: {
   account: Account;
-  onSelect: (id: string) => void;
+  depth: number; // 0 is the front card
+  sortable: boolean;
+  onClick: () => void;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: account.id });
-
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.4 : 1,
-  };
-
+  const { listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: account.id, disabled: !sortable });
   return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="h-full">
-      <AccountCard account={account} onSelect={onSelect} />
+    <div
+      ref={setNodeRef}
+      {...listeners}
+      className="card-slot"
+      style={{ '--depth': depth, transform: CSS.Translate.toString(transform), transition, opacity: isDragging ? 0.35 : undefined } as CSSProperties}
+    >
+      <WalletCard account={account} behind={depth > 0} onClick={onClick} />
     </div>
   );
 }
@@ -220,130 +66,149 @@ export default function WalletTab({
   exchangeRates,
   rateSource,
   defaultCurrency,
+  frontId,
+  onBringForward,
   onAddAccount,
   onSelectAccount,
   onReorderAccounts,
 }: WalletTabProps) {
   const [filter, setFilter] = useState<FilterType>('all');
-  const filtered = filterAccounts(accounts, filter);
+  const [showAll, setShowAll] = useState(false);
+  const [motion, setMotion] = useState('dealing'); // the cards slide in when the tab opens, and one at a time when picked
+  const [dragged, setDragged] = useState<{ id: string; ids: string[] } | null>(null);
+  const stackRef = useRef<HTMLDivElement>(null);
 
-  const filterDescription: Record<FilterType, string> = {
-    all: 'Assets minus credit-card debt',
-    debit: 'Debit and e-wallet balances',
-    credit: 'Total owed across credit cards',
-    investments: 'Stock and crypto holdings',
-  };
+  const { total, description, types } = FILTERS[filter];
+  const filtered = types ? accounts.filter((a) => types.includes(a.type)) : accounts;
+  const filteredTotal = formatCurrency(walletTotal(filtered, defaultCurrency, exchangeRates, filter === 'credit'), defaultCurrency);
+  const converted = filtered.some((a) => a.currency !== defaultCurrency);
 
-  const filteredTotal = walletTotal(filtered, defaultCurrency, exchangeRates, filter === 'credit');
-  const converted = filtered.some(a => a.currency !== defaultCurrency);
-
-  const [activeId, setActiveId] = useState<string | null>(null);
+  // Front card first.
+  const front = filtered.find((a) => a.id === frontId) ?? filtered[0];
+  const ordered = front ? [front, ...filtered.filter((a) => a !== front)] : [];
+  const foldable = ordered.length > STACK_SIZE;
+  const visible = foldable && !showAll ? ordered.slice(0, STACK_SIZE) : ordered;
+  const shown = dragged ? dragged.ids.flatMap((id) => ordered.find((a) => a.id === id) ?? []) : visible;
+  const sortable = filter === 'all' && accounts.length > 1;
 
   const sensors = useSensors(
-    useSensor(TouchSensor, {
-      activationConstraint: { delay: 500, tolerance: 5 },
-    }),
-    useSensor(MouseSensor, {
-      activationConstraint: { distance: 8 },
-    }),
+    useSensor(TouchSensor, { activationConstraint: { delay: 500, tolerance: 5 } }),
+    useSensor(MouseSensor, { activationConstraint: { distance: 8 } }),
   );
 
-  const activeAccount = activeId ? filtered.find(a => a.id === activeId) : undefined;
+  const bringForward = (id: string) => {
+    flushSync(() => {
+      setMotion('picked');
+      setShowAll(false);
+      onBringForward(id);
+    });
+    // The card moved to the end of the stack. Keep the keyboard on it, and keep it in view.
+    const card = stackRef.current?.querySelector<HTMLElement>('.wallet-card:not(.behind)');
+    card?.focus({ preventScroll: true });
+    card?.scrollIntoView({ block: 'nearest' });
+  };
 
-  function handleDragStart(event: DragStartEvent) {
-    setActiveId(String(event.active.id));
-  }
+  const handleDragStart = ({ active }: DragStartEvent) => {
+    setMotion('');
+    setDragged({ id: String(active.id), ids: visible.map((a) => a.id) });
+  };
 
-  function handleDragEnd(event: DragEndEvent) {
-    setActiveId(null);
-    const { active, over } = event;
-    if (over && active.id !== over.id) {
-      onReorderAccounts(String(active.id), String(over.id));
+  // The places in the stack never move, only the cards in them, so the order can follow the pointer.
+  const handleDragOver = ({ active, over }: DragOverEvent) => {
+    if (!over) return;
+    setDragged((d) => {
+      const to = d ? d.ids.indexOf(String(over.id)) : -1;
+      return d && to !== -1 ? { ...d, ids: arrayMove(d.ids, d.ids.indexOf(String(active.id)), to) } : d;
+    });
+  };
+
+  const handleDragEnd = () => {
+    if (dragged && dragged.ids.some((id, i) => id !== visible[i]?.id)) {
+      onReorderAccounts([...dragged.ids, ...ordered.slice(visible.length).map((a) => a.id)]);
+      onBringForward(null);
     }
-  }
+    setDragged(null);
+  };
+
+  const draggedAccount = dragged && ordered.find((a) => a.id === dragged.id);
 
   return (
     <div className="workspace wallet animate-fade-in">
       <div className="page-title">
         <h1>Wallet</h1>
-        <button type="button" onClick={onAddAccount} className="primary-btn"><Plus size={17} />Add Account</button>
       </div>
-      <div className="wallet-summary art-panel">
-        <img src="/art/fox.webp" alt="" />
-        <p className="eyebrow">
-          {filter === 'all' ? 'Net worth' : FILTER_OPTIONS.find(o => o.key === filter)?.label + ' total'} · {defaultCurrency}
-        </p>
-        <h2>{formatCurrency(filteredTotal, defaultCurrency)}</h2>
-        <p className="text-sm text-slate-200">{filterDescription[filter]}</p>
-        {converted && <p className="text-xs mt-2 text-slate-200">Estimate using {rateSource === 'fallback' ? 'fallback' : rateSource === 'cache' ? 'cached' : 'current'} exchange rates</p>}
-      </div>
-
-      {/* Filter Pills */}
-      <div className="quest-filters" role="group" aria-label="Account type">
-        {FILTER_OPTIONS.map((opt) => (
-          <button
-            key={opt.key}
-            type="button"
-            onClick={() => setFilter(opt.key)}
-            aria-pressed={filter === opt.key}
-          >
-            {opt.label}
-          </button>
-        ))}
-      </div>
-
-      {/* Hint text — reordering is only available in the unfiltered view, where
-          card order maps 1:1 to the stored sortOrder. */}
-      {filtered.length === 0 && (
-        <div className="empty-activity">
-          <b>{accounts.length === 0 ? 'No accounts yet' : 'No accounts in this category'}</b>
-          <p>Add a bank account, cash wallet, credit card or investment.</p>
+      <div className="wallet-side">
+        <div className="wallet-summary art-panel">
+          <img src="/art/fox.webp" alt="" />
+          <p className="eyebrow">{total} · {defaultCurrency}</p>
+          <h2 style={{ '--length': filteredTotal.length } as CSSProperties}>{filteredTotal}</h2>
+          <p className="text-sm">{description}</p>
+          {converted && <p className="text-xs mt-2">Estimate using {rateSource === 'fallback' ? 'fallback' : rateSource === 'cache' ? 'cached' : 'current'} exchange rates</p>}
         </div>
-      )}
-      {filter === 'all' && accounts.length > 1 && (
-        <p className="text-xs text-text-secondary mb-3">
-          Press and hold an account card to rearrange it.
-        </p>
-      )}
+        {accounts.length > 1 && (
+          <div className="quest-filters" role="group" aria-label="Account type">
+            {(Object.keys(FILTERS) as FilterType[]).map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => { setFilter(key); setShowAll(false); setMotion('dealing'); }}
+                aria-pressed={filter === key}
+              >
+                {FILTERS[key].label}
+              </button>
+            ))}
+          </div>
+        )}
+      </div>
 
-      {/* Account Cards Grid */}
-      {filter === 'all' ? (
+      <section className="my-cards" aria-labelledby="my-cards">
+        <div className="my-cards-head">
+          <h2 id="my-cards">My cards</h2>
+          <button type="button" onClick={onAddAccount}><Plus size={15} /> Add account</button>
+        </div>
+        {!front && (
+          <div className="no-cards">
+            <b>{accounts.length === 0 ? 'No accounts yet' : 'No accounts in this category'}</b>
+            <p>Add a bank account, cash wallet, credit card or investment.</p>
+          </div>
+        )}
+        {foldable && (
+          <button type="button" className="my-cards-more" onClick={() => setShowAll(!showAll)} aria-expanded={showAll}>
+            {showAll ? 'Show fewer' : `Show all ${ordered.length} cards`}
+          </button>
+        )}
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
           onDragStart={handleDragStart}
+          onDragOver={handleDragOver}
           onDragEnd={handleDragEnd}
+          onDragCancel={() => setDragged(null)}
         >
-          <SortableContext
-            items={filtered.map((a) => a.id)}
-            strategy={rectSortingStrategy}
-          >
-            <div className="grid grid-cols-1 min-[375px]:grid-cols-2 md:grid-cols-3 gap-3">
-              {filtered.map((account) => (
-                <SortableAccountCard
+          <SortableContext items={shown.map((a) => a.id)} strategy={() => null}>
+            {/* The front card is the lowest on screen, so the stack is drawn from the back. */}
+            <div key={filter} ref={stackRef} className={'card-stack ' + motion}>
+              {shown.map((account, depth) => (
+                <StackedCard
                   key={account.id}
                   account={account}
-                  onSelect={onSelectAccount}
+                  depth={depth}
+                  sortable={sortable}
+                  onClick={() => (depth === 0 ? onSelectAccount(account.id) : bringForward(account.id))}
                 />
-              ))}
+              )).reverse()}
             </div>
           </SortableContext>
-
           <DragOverlay>
-            {activeAccount ? (
-              <div className="scale-105 shadow-xl rounded-2xl">
-                <AccountCard account={activeAccount} onSelect={() => {}} />
-              </div>
-            ) : null}
+            {draggedAccount && <div className="card-lifted"><WalletCard account={draggedAccount} behind={dragged.ids[0] !== dragged.id} /></div>}
           </DragOverlay>
         </DndContext>
-      ) : (
-        <div className="grid grid-cols-1 min-[375px]:grid-cols-2 md:grid-cols-3 gap-3">
-          {filtered.map((account) => (
-            <AccountCard key={account.id} account={account} onSelect={onSelectAccount} />
-          ))}
-        </div>
-      )}
+        {ordered.length > 1 && (
+          <p className="my-cards-note">
+            Tap a card to bring it forward.{sortable && ' Hold and drag to rearrange.'}
+          </p>
+        )}
+      </section>
     </div>
   );
 }

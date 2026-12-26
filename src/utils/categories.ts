@@ -1,4 +1,21 @@
-import { Utensils, Car, Home, Ticket, ShoppingBag, ReceiptText, Tag } from 'lucide-react';
+import {
+  Banknote,
+  BriefcaseBusiness,
+  Bus,
+  Car,
+  Clapperboard,
+  Gift,
+  GraduationCap,
+  HeartPulse,
+  Home,
+  Package,
+  ReceiptText,
+  ShoppingBag,
+  Tag,
+  Ticket,
+  Undo2,
+  Utensils,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 export interface CategoryDef {
@@ -16,21 +33,21 @@ const DEFAULT_ICONS: Record<string, LucideIcon> = {
 };
 
 const DEFAULT_COLORS: Record<string, string> = {
-  food: 'text-orange-400 bg-orange-400/15',
-  transport: 'text-blue-400 bg-blue-400/15',
-  accommodation: 'text-purple-400 bg-purple-400/15',
-  activities: 'text-green-400 bg-green-400/15',
-  shopping: 'text-pink-400 bg-pink-400/15',
-  general: 'text-gray-400 bg-gray-400/15',
+  food: 'text-primary bg-primary/15',
+  transport: 'text-accent bg-accent/15',
+  accommodation: 'text-plum bg-plum/15',
+  activities: 'text-success bg-success/15',
+  shopping: 'text-rose bg-rose/15',
+  general: 'text-text-secondary bg-text-secondary/15',
 };
 
 const DEFAULT_BAR_COLORS: Record<string, string> = {
-  food: 'bg-orange-400',
-  transport: 'bg-blue-400',
-  accommodation: 'bg-purple-400',
-  activities: 'bg-green-400',
-  shopping: 'bg-pink-400',
-  general: 'bg-gray-400',
+  food: 'bg-primary',
+  transport: 'bg-accent',
+  accommodation: 'bg-plum',
+  activities: 'bg-success',
+  shopping: 'bg-rose',
+  general: 'bg-text-secondary',
 };
 
 const DEFAULT_CATEGORIES: CategoryDef[] = [
@@ -42,8 +59,8 @@ const DEFAULT_CATEGORIES: CategoryDef[] = [
   { value: 'general', label: 'General' },
 ];
 
-const CUSTOM_COLOR = 'text-teal-400 bg-teal-400/15';
-const CUSTOM_BAR_COLOR = 'bg-teal-400';
+const CUSTOM_COLOR = 'text-accent-warm bg-accent-warm/15';
+const CUSTOM_BAR_COLOR = 'bg-accent-warm';
 
 export function getAllCategories(customCategories?: string[]): CategoryDef[] {
   const custom = (customCategories ?? []).map((name) => ({
@@ -81,32 +98,35 @@ export function toSlug(name: string): string {
 export interface FinanceCategoryDef {
   value: string;
   label: string;
+  // Saved with a category budget, where a device on an older version still shows it. Screens draw `icon`.
   emoji: string;
+  icon: LucideIcon;
+  color: string;
 }
 
 export const EXPENSE_CATEGORIES: FinanceCategoryDef[] = [
-  { value: 'food', label: 'Food', emoji: '🍔' },
-  { value: 'transport', label: 'Transport', emoji: '🚌' },
-  { value: 'shopping', label: 'Shopping', emoji: '🛍️' },
-  { value: 'bills', label: 'Bills', emoji: '📄' },
-  { value: 'entertainment', label: 'Entertainment', emoji: '🎮' },
-  { value: 'health', label: 'Health', emoji: '💊' },
-  { value: 'education', label: 'Education', emoji: '📚' },
-  { value: 'other', label: 'Other', emoji: '📦' },
+  { value: 'food', label: 'Food', emoji: '🍔', icon: Utensils, color: 'text-primary' },
+  { value: 'transport', label: 'Transport', emoji: '🚌', icon: Bus, color: 'text-accent' },
+  { value: 'shopping', label: 'Shopping', emoji: '🛍️', icon: ShoppingBag, color: 'text-rose' },
+  { value: 'bills', label: 'Bills', emoji: '📄', icon: ReceiptText, color: 'text-accent' },
+  { value: 'entertainment', label: 'Entertainment', emoji: '🎮', icon: Clapperboard, color: 'text-plum' },
+  { value: 'health', label: 'Health', emoji: '💊', icon: HeartPulse, color: 'text-rose' },
+  { value: 'education', label: 'Education', emoji: '📚', icon: GraduationCap, color: 'text-plum' },
+  { value: 'other', label: 'Other', emoji: '📦', icon: Package, color: 'text-text-secondary' },
 ];
 
 export const INCOME_CATEGORIES: FinanceCategoryDef[] = [
-  { value: 'salary', label: 'Salary', emoji: '💰' },
-  { value: 'freelance', label: 'Freelance', emoji: '💼' },
-  { value: 'gift', label: 'Gift', emoji: '🎁' },
-  { value: 'refund', label: 'Refund', emoji: '↩️' },
-  { value: 'other-income', label: 'Other', emoji: '📦' },
+  { value: 'salary', label: 'Salary', emoji: '💰', icon: Banknote, color: 'text-success' },
+  { value: 'freelance', label: 'Freelance', emoji: '💼', icon: BriefcaseBusiness, color: 'text-success' },
+  { value: 'gift', label: 'Gift', emoji: '🎁', icon: Gift, color: 'text-success' },
+  { value: 'refund', label: 'Refund', emoji: '↩️', icon: Undo2, color: 'text-success' },
+  { value: 'other-income', label: 'Other', emoji: '📦', icon: Package, color: 'text-success' },
 ];
 
 export function getFinanceCategoryDef(value: string): FinanceCategoryDef {
   return (
     EXPENSE_CATEGORIES.find((c) => c.value === value) ??
     INCOME_CATEGORIES.find((c) => c.value === value) ??
-    { value, label: value, emoji: '📦' }
+    { value, label: value, emoji: '📦', icon: Package, color: 'text-text-secondary' }
   );
 }

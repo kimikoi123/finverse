@@ -27,7 +27,7 @@ function ToastItem({
         {toast.undoable && (
           <button
             onClick={() => onUndo(toast.id)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary-light/80 hover:text-primary bg-primary/8 hover:bg-primary/15 rounded-lg transition-all active:scale-95"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-primary hover:text-primary-hover bg-primary/8 hover:bg-primary/15 rounded-lg transition-all active:scale-95"
           >
             <Undo2 size={11} />
             Undo

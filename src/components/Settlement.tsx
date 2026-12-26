@@ -22,7 +22,7 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
   if (members.length === 0 || expenses.length === 0) {
     return (
       <div className="bg-surface rounded-2xl border border-border p-4 text-center py-10">
-        <p className="text-text-secondary/50 text-sm">Add members and expenses to see settlements</p>
+        <p className="text-text-secondary text-sm">Add members and expenses to see settlements</p>
       </div>
     );
   }
@@ -56,10 +56,10 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
       {/* Summary */}
       <div className="bg-surface rounded-2xl border border-border p-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest" data-heading>
+          <h3 className="text-[10px] font-medium text-text-secondary uppercase tracking-widest" data-heading>
             Balances
           </h3>
-          <span className="text-xs text-text-secondary/40">
+          <span className="text-xs text-text-secondary">
             Total: {formatCurrency(totalSpent, baseCurrency)}
           </span>
         </div>
@@ -81,11 +81,11 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
                   </div>
                   <span className="text-sm text-text-primary flex-1 truncate">{m.name}</span>
                   <div className="flex items-center gap-1.5">
-                    {isPositive && <TrendingUp size={13} className="text-success/70" />}
-                    {isNegative && <TrendingDown size={13} className="text-danger/70" />}
+                    {isPositive && <TrendingUp size={13} className="text-success" />}
+                    {isNegative && <TrendingDown size={13} className="text-danger" />}
                     <span
                       className={`text-sm font-medium ${
-                        isPositive ? 'text-success' : isNegative ? 'text-danger' : 'text-text-secondary/40'
+                        isPositive ? 'text-success' : isNegative ? 'text-danger' : 'text-text-secondary'
                       }`}
                       style={{ fontVariantNumeric: 'tabular-nums' }}
                     >
@@ -111,7 +111,7 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
       {/* Settlement */}
       <div className="bg-surface rounded-2xl border border-border p-4">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-[10px] font-medium text-text-secondary/50 uppercase tracking-widest" data-heading>
+          <h3 className="text-[10px] font-medium text-text-secondary uppercase tracking-widest" data-heading>
             Who Pays Who
           </h3>
           <div className="flex gap-0.5 bg-surface-light/50 rounded-xl p-0.5">
@@ -122,7 +122,7 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
                 className={`px-2.5 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${
                   debtMode === mode
                     ? 'bg-surface-elevated text-text-primary shadow-layered-sm ring-1 ring-white/[0.04]'
-                    : 'text-text-secondary/40 hover:text-text-secondary'
+                    : 'text-text-secondary hover:text-text-primary'
                 }`}
               >
                 {mode}
@@ -134,8 +134,8 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
         {debts.length === 0 && settledDebts.length === 0 ? (
           <div className="text-center py-8">
             <CheckCircle size={44} className="text-success/30 mx-auto mb-3 animate-pulse-glow" />
-            <p className="text-base font-medium text-success/80">All settled up!</p>
-            <p className="text-xs text-text-secondary/40 mt-1">Everyone's square</p>
+            <p className="text-base font-medium text-success">All settled up!</p>
+            <p className="text-xs text-text-secondary mt-1">Everyone's square</p>
           </div>
         ) : (
           <div className="space-y-3">
@@ -155,7 +155,7 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
                 return (
                   <div key={creditorId} className="bg-surface-light/40 rounded-xl p-3.5">
                     <div className="flex items-center gap-2 mb-2.5">
-                      <span className="text-[10px] text-text-secondary/40 uppercase tracking-wider">Pay</span>
+                      <span className="text-[10px] text-text-secondary uppercase tracking-wider">Pay</span>
                       <div
                         className="w-6 h-6 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0 ring-2 ring-surface-light/40"
                         style={{ backgroundColor: getAvatarColor(getMemberIndex(creditorId)) }}
@@ -188,7 +188,7 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
                               {onMarkPaid && (
                                 <button
                                   onClick={() => onMarkPaid(debt.from, debt.to, debt.amount)}
-                                  className="px-2 py-1 rounded-lg text-[10px] font-medium bg-success/10 text-success/70 hover:text-success hover:bg-success/15 transition-all flex items-center gap-1"
+                                  className="px-2 py-1 rounded-lg text-[10px] font-medium bg-success/10 text-success hover:bg-success/15 transition-all flex items-center gap-1"
                                   title="Mark as paid"
                                 >
                                   <CheckCircle size={12} />
@@ -227,14 +227,14 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
                       <span className="text-sm font-medium text-text-primary truncate line-through">{from.name}</span>
                     </div>
                     <div className="flex items-center gap-2 shrink-0 ml-2">
-                      <CheckCircle size={13} className="text-success/60" />
-                      <span className="text-sm font-semibold text-success/60 line-through" style={{ fontVariantNumeric: 'tabular-nums' }}>
+                      <CheckCircle size={13} className="text-success" />
+                      <span className="text-sm font-semibold text-success line-through" style={{ fontVariantNumeric: 'tabular-nums' }}>
                         {formatCurrency(debt.amount, baseCurrency)}
                       </span>
                       {onUnmarkPaid && (
                         <button
                           onClick={() => onUnmarkPaid(debt.expenseId)}
-                          className="p-1.5 rounded-lg text-text-secondary/40 hover:text-danger hover:bg-danger/10 transition-all"
+                          className="p-1.5 rounded-lg text-text-secondary hover:text-danger hover:bg-danger/10 transition-all"
                           title="Undo settlement"
                         >
                           <Undo2 size={14} />
@@ -244,14 +244,14 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
                   </div>
                   <div className="flex items-center gap-2 mt-1.5 ml-4">
                     <ArrowRight size={11} className="text-text-secondary/25 shrink-0" />
-                    <span className="text-[10px] text-text-secondary/40">paid</span>
+                    <span className="text-[10px] text-text-secondary">paid</span>
                     <div
                       className="w-5 h-5 rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0"
                       style={{ backgroundColor: getAvatarColor(getMemberIndex(debt.to!)) }}
                     >
                       {getInitials(to.name)}
                     </div>
-                    <span className="text-xs text-text-primary/60 truncate">{to.name}</span>
+                    <span className="text-xs text-text-secondary truncate">{to.name}</span>
                   </div>
                 </div>
               );
@@ -261,7 +261,7 @@ export default function Settlement({ expenses, members, baseCurrency, rates, onM
 
         {debts.length === 0 && settledDebts.length > 0 && (
           <div className="text-center py-4">
-            <p className="text-sm text-success/60 font-medium">All settled up!</p>
+            <p className="text-sm text-success font-medium">All settled up!</p>
           </div>
         )}
       </div>

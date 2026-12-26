@@ -96,7 +96,7 @@ export default function GoalForm({
   ]);
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg flex flex-col">
+    <div className="form-page fixed inset-0 z-50 bg-bg flex flex-col">
       {/* Header */}
       <div className="flex-shrink-0 border-b border-border" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="flex items-center justify-between px-4 py-3">
@@ -163,7 +163,7 @@ export default function GoalForm({
               className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-lg text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
             />
             {isKNotation(targetAmount) && (
-              <p className="text-[11px] text-primary/70 mt-1">= {parsedTarget.toLocaleString()}</p>
+              <p className="text-[11px] text-primary mt-1">= {parsedTarget.toLocaleString()}</p>
             )}
           </div>
 
@@ -183,7 +183,7 @@ export default function GoalForm({
                 className="w-full bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
               />
               {isKNotation(savedAmount) && (
-                <p className="text-[11px] text-primary/70 mt-1">= {parsedSaved.toLocaleString()}</p>
+                <p className="text-[11px] text-primary mt-1">= {parsedSaved.toLocaleString()}</p>
               )}
             </div>
           )}

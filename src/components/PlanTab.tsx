@@ -1,14 +1,4 @@
-import {
-  CalendarClock,
-  CalendarRange,
-  BarChart3,
-  Target,
-  Banknote,
-  CreditCard,
-  ChevronRight,
-  Users,
-  History,
-} from 'lucide-react';
+import { ChevronRight, CreditCard, HandCoins, History, PieChart, Plane, ReceiptText, Target, TrendingUp, Users } from 'lucide-react';
 import TripList from './TripList';
 import TripDashboard from './TripDashboard';
 import type {
@@ -26,6 +16,7 @@ import type {
 } from '../types';
 import type { BudgetWithSpending } from '../hooks/useBudgets';
 import { todayISO } from '../utils/dates';
+import { IconTile } from './ui/CategoryIcon';
 
 interface ExchangeRateState {
   rates: ExchangeRates;
@@ -36,6 +27,8 @@ interface ExchangeRateState {
 }
 
 interface PlanTabProps {
+  showTrips: boolean;
+  setShowTrips: (value: boolean) => void;
   showTripForm: boolean;
   setShowTripForm: (value: boolean) => void;
   trips: Trip[];
@@ -67,13 +60,14 @@ interface PlanTabProps {
   onOpenDebts: () => void;
   onOpenInstallments: () => void;
   onOpenPayroll: () => void;
-  activityCount: number;
   onOpenActivity: () => void;
   onOpenTripHistory: (trip: Trip) => void;
   showToast: (message: string, onUndo?: () => void) => string;
 }
 
 export default function PlanTab({
+  showTrips,
+  setShowTrips,
   showTripForm,
   setShowTripForm,
   trips,
@@ -105,7 +99,6 @@ export default function PlanTab({
   onOpenDebts,
   onOpenInstallments,
   onOpenPayroll,
-  activityCount,
   onOpenActivity,
   onOpenTripHistory,
   showToast,
@@ -127,135 +120,17 @@ export default function PlanTab({
     );
   }
 
-  const today = todayISO();
-  const plannedCount = transactions.filter((t) => t.isRecurring || t.date > today).length;
-
-  const groups = [
-    {
-      title: 'Cash flow & bills',
-      items: [
-        {
-          icon: CalendarClock,
-          label: 'Cashflow forecast',
-          desc: 'Upcoming payments vs expected income',
-          onClick: onOpenCashflow,
-        },
-        {
-          icon: CalendarRange,
-          label: 'Planned payments',
-          desc:
-            plannedCount === 0
-              ? 'Recurring and scheduled transactions'
-              : `${plannedCount} planned payment${plannedCount !== 1 ? 's' : ''}`,
-          onClick: onOpenPlannedPayments,
-        },
-      ],
-    },
-    {
-      title: 'Budgets & savings',
-      items: [
-        {
-          icon: BarChart3,
-          label: 'Budgets & commitments',
-          desc:
-            budgets.length === 0
-              ? 'Set spending limits by category'
-              : `${budgets.length} active budget${budgets.length !== 1 ? 's' : ''}`,
-          onClick: onOpenBudgets,
-        },
-        {
-          icon: Target,
-          label: 'Personal goals',
-          desc:
-            goals.length === 0
-              ? 'Save toward your targets'
-              : `${goals.length} goal${goals.length !== 1 ? 's' : ''} tracked`,
-          onClick: onOpenGoals,
-        },
-      ],
-    },
-    {
-      title: 'Borrowing & lending',
-      items: [
-        {
-          icon: Banknote,
-          label: 'Debts',
-          desc:
-            debts.length === 0
-              ? 'Track money owed'
-              : `${debts.length} debt${debts.length !== 1 ? 's' : ''} tracked`,
-          onClick: onOpenDebts,
-        },
-        {
-          icon: CreditCard,
-          label: 'Installments',
-          desc:
-            installments.length === 0
-              ? 'Track credit card installment plans'
-              : `${installments.length} installment${installments.length !== 1 ? 's' : ''}`,
-          onClick: onOpenInstallments,
-        },
-      ],
-    },
-    {
-      title: 'Management',
-      items: [
-        {
-          icon: Users,
-          label: 'Payroll',
-          desc:
-            employees.length === 0
-              ? 'Track employee payments'
-              : `${employees.length} employee${employees.length !== 1 ? 's' : ''}`,
-          onClick: onOpenPayroll,
-        },
-        {
-          icon: History,
-          label: 'Activity history',
-          desc:
-            activityCount === 0
-              ? 'Review changes to plans and trips'
-              : `${activityCount} action${activityCount !== 1 ? 's' : ''} logged`,
-          onClick: onOpenActivity,
-        },
-      ],
-    },
-  ];
-
-  return (
-    <div className="workspace animate-fade-in">
-      <div className="page-title">
-        <h1>Plan</h1>
-        <button className="primary-btn" onClick={onOpenGoals}>
-          <Target size={17} /> My goals
-        </button>
-      </div>
-      <div className="plan-groups">
-        {groups.map(({ title, items }) => (
-          <section key={title}>
-            <h2>{title}</h2>
-            <div className="divide-y divide-border">
-              {items.map(({ icon: Icon, label, desc, onClick }) => (
-                <button key={label} onClick={onClick} className="plan-item">
-                  <span className="quest-icon">
-                    <Icon size={20} />
-                  </span>
-                  <span className="grow">
-                    <b className="text-sm">{label}</b>
-                    <span className="block text-xs text-text-secondary mt-0.5">{desc}</span>
-                  </span>
-                  <ChevronRight size={17} className="text-text-secondary" />
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
-      </div>
+  if (showTrips) {
+    return (
       <TripList
         showForm={showTripForm}
         setShowForm={setShowTripForm}
         trips={trips}
         deletedTrips={deletedTrips}
+        onBack={() => {
+          setShowTripForm(false);
+          setShowTrips(false);
+        }}
         onSelect={onSelectTrip}
         onCreate={onCreateTrip}
         onDelete={onDeleteTrip}
@@ -264,6 +139,66 @@ export default function PlanTab({
         onEmptyTrash={onEmptyTrash}
         showToast={showToast}
       />
+    );
+  }
+
+  const today = todayISO();
+  const planned = transactions.filter((t) => t.isRecurring || t.date > today).length;
+  const count = (n: number, one: string, many = one) => (n === 0 ? 'None' : `${n} ${n === 1 ? one : many}`);
+
+  const groups = [
+    {
+      title: 'Every month',
+      about: 'What comes in and goes out',
+      items: [
+        { icon: PieChart, color: 'text-accent', label: 'Budgets', value: count(budgets.length, 'active'), onClick: onOpenBudgets },
+        { icon: ReceiptText, color: 'text-success', label: 'Bills and planned payments', value: count(planned, 'planned'), onClick: onOpenPlannedPayments },
+        { icon: TrendingUp, color: 'text-success', label: 'Cash flow forecast', value: 'Next 30 days', onClick: onOpenCashflow },
+      ],
+    },
+    {
+      title: 'Goals and debts',
+      about: 'What you are working toward',
+      items: [
+        { icon: Target, color: 'text-accent', label: 'Savings goals', value: count(goals.length, 'goal', 'goals'), onClick: onOpenGoals },
+        { icon: HandCoins, color: 'text-rose', label: 'Debts', value: count(debts.length, 'debt', 'debts'), onClick: onOpenDebts },
+        { icon: CreditCard, color: 'text-rose', label: 'Installments', value: count(installments.length, 'plan', 'plans'), onClick: onOpenInstallments },
+      ],
+    },
+    {
+      title: 'Shared money',
+      about: 'What you split or pay others',
+      items: [
+        { icon: Plane, color: 'text-primary', label: 'Trips', value: count(trips.length, 'trip', 'trips'), onClick: () => setShowTrips(true) },
+        { icon: Users, color: 'text-primary', label: 'Payroll', value: count(employees.length, 'person', 'people'), onClick: onOpenPayroll },
+      ],
+    },
+  ];
+
+  return (
+    <div className="workspace animate-fade-in">
+      <div className="page-title">
+        <h1>Plan</h1>
+        <button type="button" className="history-tool" onClick={onOpenActivity}>
+          <History size={16} /> Change history
+        </button>
+      </div>
+      <div className="plan-groups">
+        {groups.map(({ title, about, items }) => (
+          <section key={title}>
+            <h2>{title}</h2>
+            <p>{about}</p>
+            {items.map(({ icon, color, label, value, onClick }) => (
+              <button key={label} type="button" onClick={onClick} className="plan-item">
+                <IconTile icon={icon} color={color} />
+                <b>{label}</b>
+                <span>{value}</span>
+                <ChevronRight size={16} />
+              </button>
+            ))}
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

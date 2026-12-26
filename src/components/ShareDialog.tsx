@@ -71,7 +71,7 @@ export default function ShareDialog({ shareUrl, onClose }: ShareDialogProps) {
         <div className="flex items-center justify-between mb-5">
           <div className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-              <Share2 size={15} className="text-primary/70" />
+              <Share2 size={15} className="text-primary" />
             </div>
             <h2 id="share-dialog-title" className="text-base font-semibold text-text-primary tracking-tight">
               Share Trip
@@ -80,13 +80,13 @@ export default function ShareDialog({ shareUrl, onClose }: ShareDialogProps) {
           <button
             onClick={onClose}
             aria-label="Close share dialog"
-            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-transparent hover:border-border hover:bg-surface-light transition-all text-text-secondary/50 hover:text-text-primary"
+            className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-xl border border-transparent hover:border-border hover:bg-surface-light transition-all text-text-secondary hover:text-text-primary"
           >
             <X size={16} />
           </button>
         </div>
 
-        <p className="text-sm text-text-secondary/60 mb-4">
+        <p className="text-sm text-text-secondary mb-4">
           Anyone with this link can import a copy of your trip.
         </p>
 
@@ -125,7 +125,7 @@ export default function ShareDialog({ shareUrl, onClose }: ShareDialogProps) {
         {/* Close button */}
         <button
           onClick={onClose}
-          className="w-full mt-4 py-3 rounded-xl text-sm font-medium text-text-secondary/50 border border-border/40 hover:bg-surface-light/30 hover:text-text-secondary transition-all"
+          className="w-full mt-4 py-3 rounded-xl text-sm font-medium text-text-secondary border border-border/40 hover:bg-surface-light/30 hover:text-text-primary transition-all"
         >
           Close
         </button>

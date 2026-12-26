@@ -1,3 +1,5 @@
+// Draws the home-screen icons from public/favicon.svg.
+// sharp is not a project dependency: run `npm install --no-save sharp` first.
 import sharp from 'sharp';
 import { Buffer } from 'node:buffer';
 import { readFileSync } from 'fs';
@@ -15,9 +17,14 @@ function createIconSvg(size) {
   const padding = Math.round(size * 0.15);
   const innerSize = size - padding * 2;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-    <rect width="${size}" height="${size}" rx="${Math.round(size * 0.2)}" fill="#0a0e16"/>
+    <defs>
+      <radialGradient id="glow" cx=".78" cy=".12" r=".95">
+        <stop stop-color="#6b3517"/><stop offset=".55" stop-color="#24130b"/><stop offset="1" stop-color="#0f0a07"/>
+      </radialGradient>
+    </defs>
+    <rect width="${size}" height="${size}" rx="${Math.round(size * 0.2)}" fill="url(#glow)"/>
     <g transform="translate(${padding}, ${padding})">
-      <svg width="${innerSize}" height="${innerSize}" viewBox="0 0 40 40" fill="#bef85d">${svg.toString().replace(/<\?xml[^?]*\?>/, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')}</svg>
+      <svg width="${innerSize}" height="${innerSize}" viewBox="0 0 48 48">${svg.toString().replace(/<\?xml[^?]*\?>/, '').replace(/<svg[^>]*>/, '').replace(/<\/svg>/, '')}</svg>
     </g>
   </svg>`;
 }

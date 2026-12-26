@@ -59,7 +59,7 @@ export default function Analytics({ trip, exchangeRates }: AnalyticsProps) {
     return (
       <div className="text-center py-10">
         <BarChart3 size={28} className="text-text-secondary/25 mx-auto mb-3" />
-        <p className="text-text-secondary/50 text-sm">Add expenses to see analytics</p>
+        <p className="text-text-secondary text-sm">Add expenses to see analytics</p>
       </div>
     );
   }
@@ -70,7 +70,7 @@ export default function Analytics({ trip, exchangeRates }: AnalyticsProps) {
       <div className="bg-surface rounded-2xl border border-border p-4">
         <div className="flex items-center gap-2.5 mb-5">
           <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-            <TrendingUp size={15} className="text-primary/70" />
+            <TrendingUp size={15} className="text-primary" />
           </div>
           <h3 className="text-sm font-semibold text-text-primary tracking-tight">Spending by Category</h3>
         </div>
@@ -91,7 +91,7 @@ export default function Analytics({ trip, exchangeRates }: AnalyticsProps) {
                       <Icon size={13} />
                     </div>
                     <span className="text-sm text-text-primary">{label}</span>
-                    <span className="text-[10px] text-text-secondary/35">{sharePercent.toFixed(0)}%</span>
+                    <span className="text-[10px] text-text-secondary">{sharePercent.toFixed(0)}%</span>
                   </div>
                   <span className="text-sm font-medium text-text-primary" style={{ fontVariantNumeric: 'tabular-nums' }}>
                     {formatCurrency(amount, baseCurrency)}
@@ -113,7 +113,7 @@ export default function Analytics({ trip, exchangeRates }: AnalyticsProps) {
       <div className="bg-surface rounded-2xl border border-border p-4">
         <div className="flex items-center gap-2.5 mb-5">
           <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-            <Users size={15} className="text-primary/70" />
+            <Users size={15} className="text-primary" />
           </div>
           <h3 className="text-sm font-semibold text-text-primary tracking-tight">Spending by Member</h3>
         </div>
@@ -146,7 +146,7 @@ export default function Analytics({ trip, exchangeRates }: AnalyticsProps) {
         <div className="bg-surface rounded-2xl border border-border p-4">
           <div className="flex items-center gap-2.5 mb-5">
             <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-              <CalendarDays size={15} className="text-primary/70" />
+              <CalendarDays size={15} className="text-primary" />
             </div>
             <h3 className="text-sm font-semibold text-text-primary tracking-tight">Daily Spending</h3>
           </div>

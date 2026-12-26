@@ -1,9 +1,11 @@
 import { useState, useMemo } from 'react';
-import { ArrowLeft, Pencil, Trash2, RefreshCw, CalendarDays } from 'lucide-react';
+import { ArrowLeft, Pencil, Trash2, RefreshCw, CalendarDays, CalendarRange } from 'lucide-react';
 import type { Transaction } from '../types';
 import { formatCurrency } from '../utils/currencies';
+import { toISO } from '../utils/dates';
 import { getFinanceCategoryDef } from '../utils/categories';
 import { getNextRecurringDate, formatRecurringLabel } from '../utils/forecast';
+import CategoryIcon from './ui/CategoryIcon';
 import ConfirmDialog from './ui/ConfirmDialog';
 import HistoryButton from './ui/HistoryButton';
 
@@ -31,6 +33,10 @@ function formatISODate(iso: string): string {
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(y!, m! - 1, d);
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+function inDays(days: number): string {
+  return days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`;
 }
 
 function daysFromNow(iso: string): number {
@@ -93,13 +99,14 @@ export default function PlannedPayments({
         <button
           type="button"
           onClick={onBack}
+          aria-label="Back"
           className="w-11 h-11 flex items-center justify-center rounded-xl bg-surface border border-border hover:bg-surface-hover active:scale-[0.98] transition-all shrink-0"
         >
           <ArrowLeft size={18} className="text-text-primary" />
         </button>
         <div className="flex-1 min-w-0">
           <h1 className="text-2xl font-bold text-text-primary" data-heading>
-            Planned Payments
+            Bills and planned payments
           </h1>
           <p className="text-xs text-text-secondary">
             Recurring and upcoming scheduled transactions
@@ -112,7 +119,7 @@ export default function PlannedPayments({
       {isEmpty ? (
         <div className="min-h-[40vh] flex items-center justify-center">
           <div className="flex flex-col items-center gap-3 text-center">
-            <span className="text-5xl">📋</span>
+            <CalendarRange size={44} strokeWidth={1.5} className="text-primary" aria-hidden="true" />
             <h2 className="text-xl font-bold text-text-primary" data-heading>
               No planned payments
             </h2>
@@ -162,13 +169,7 @@ export default function PlannedPayments({
                       className="bg-surface rounded-2xl border border-border p-4"
                     >
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${
-                            isExpense ? 'bg-danger/10' : 'bg-success/10'
-                          }`}
-                        >
-                          {catDef.emoji}
-                        </div>
+                        <CategoryIcon category={txn.category} />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-text-primary truncate">
                             {txn.description || catDef.label}
@@ -193,9 +194,9 @@ export default function PlannedPayments({
                       </div>
                       <div className="flex items-center justify-between mt-3 pt-3 border-t border-border-subtle">
                         <div className="text-xs text-text-secondary">
-                          <span>Next: {formatDate(txn.nextDate)}</span>
+                          <span>Next: {formatDate(txn.nextDate)}, {inDays(daysFromNow(toISO(txn.nextDate)))}</span>
                           {txn.recurringEndDate && (
-                            <span className="ml-2 text-text-secondary/60">Ends: {formatISODate(txn.recurringEndDate)}</span>
+                            <span className="ml-2 text-text-secondary">Ends: {formatISODate(txn.recurringEndDate)}</span>
                           )}
                         </div>
                         <div className="flex gap-0.5 -my-1.5 -mr-1.5">
@@ -244,13 +245,7 @@ export default function PlannedPayments({
                       className="bg-surface rounded-2xl border border-border p-4"
                     >
                       <div className="flex items-center gap-3">
-                        <div
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center text-lg shrink-0 ${
-                            isExpense ? 'bg-danger/10' : 'bg-success/10'
-                          }`}
-                        >
-                          {catDef.emoji}
-                        </div>
+                        <CategoryIcon category={txn.category} />
                         <div className="flex-1 min-w-0">
                           <p className="text-sm font-medium text-text-primary truncate">
                             {txn.description || catDef.label}
@@ -260,7 +255,7 @@ export default function PlannedPayments({
                               {formatISODate(txn.date)}
                             </span>
                             {days <= 3 ? (
-                              <span className="text-[9px] bg-amber-500/10 text-amber-600 px-1.5 py-0.5 rounded-md font-semibold">
+                              <span className="text-[9px] bg-accent/10 text-accent px-1.5 py-0.5 rounded-md font-semibold">
                                 {days === 0 ? 'TODAY' : days === 1 ? 'TOMORROW' : `${days} DAYS`}
                               </span>
                             ) : (

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Plus, Minus, Pencil, Trash2, Link } from 'lucide-react';
+import { ArrowLeft, Plus, Minus, Pencil, Trash2, Link, Target } from 'lucide-react';
 import type { Goal, Account } from '../types';
 import { formatCurrency } from '../utils/currencies';
 import { goalProgress } from '../utils/quests';
@@ -181,7 +181,7 @@ export default function GoalList({
       {/* Empty state */}
       {hasNoGoals && (
         <div className="text-center py-16">
-          <p className="text-3xl mb-3">🎯</p>
+          <Target size={44} strokeWidth={1.5} className="mx-auto mb-3 text-primary" aria-hidden="true" />
           <p className="text-text-secondary font-medium">No goals yet</p>
           <p className="text-sm text-text-tertiary mt-1">
             Set a savings goal and track your progress over time.

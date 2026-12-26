@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Plus, Trash2, Users, Receipt, ChevronRight, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Users, Receipt, ChevronRight, RotateCcw, ChevronDown, ChevronUp } from 'lucide-react';
 import { CURRENCIES } from '../utils/currencies';
 import type { Trip, DeletedTrip } from '../types';
 
-const TRIP_ACCENT_COLORS = ['#2d6a4f', '#f5a623', '#30a46c', '#e5484d', '#3e93f8', '#d864d8', '#2ebde5'];
+const TRIP_ACCENT_COLORS = ['#c8743c', '#d9ab55', '#6f9f7d', '#b5576a', '#9a78ad', '#cf8f6a', '#8a9a6b'];
 
 interface TripListProps {
   showForm: boolean;
   setShowForm: (value: boolean) => void;
   trips: Trip[];
   deletedTrips: DeletedTrip[];
+  onBack: () => void;
   onSelect: (id: string | null) => void;
   onCreate: (name: string, currency?: string) => Trip;
   onDelete: (id: string) => (() => void) | undefined; // returns the Undo
@@ -35,6 +36,7 @@ export default function TripList({
   showForm, setShowForm,
   trips,
   deletedTrips,
+  onBack,
   onSelect,
   onCreate,
   onDelete,
@@ -63,19 +65,22 @@ export default function TripList({
   };
 
   return (
-    <div className="w-full pt-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 1rem)' }}>
-      <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-lg font-semibold text-text-primary" data-heading>Your Trips</h2>
-          {trips.length > 0 && (
-            <p className="text-xs text-text-secondary/60 mt-0.5">{trips.length} trip{trips.length !== 1 ? 's' : ''}</p>
-          )}
-        </div>
+    <div className="max-w-2xl mx-auto w-full p-4 sm:p-6 animate-slide-in-right">
+      <div className="flex items-center gap-3 mb-6">
+        <button
+          type="button"
+          onClick={onBack}
+          className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl hover:bg-surface-light transition-colors"
+          aria-label="Go back"
+        >
+          <ArrowLeft className="w-5 h-5 text-text-secondary" />
+        </button>
+        <h1 className="text-xl font-bold text-text-primary flex-1">Trips</h1>
         <button
           onClick={() => setShowForm(!showForm)}
           className="flex items-center gap-2 px-4 py-2.5 bg-primary/10 hover:bg-primary/20 text-primary border border-primary/20 rounded-xl transition-all text-sm font-medium"
         >
-          <Plus size={15} />
+          {!showForm && <Plus size={15} />}
           {showForm ? 'Cancel' : 'New Trip'}
         </button>
       </div>
@@ -85,7 +90,7 @@ export default function TripList({
           onSubmit={handleCreate}
           className="bg-surface rounded-2xl border border-border p-5 mb-5 space-y-4 animate-scale-in"
         >
-          <p className="text-[10px] uppercase tracking-widest text-text-secondary/50 font-medium" data-heading>Create Trip</p>
+          <p className="text-[10px] uppercase tracking-widest text-text-secondary font-medium" data-heading>Create Trip</p>
           <input
             type="text"
             placeholder="Trip name (e.g. Bali 2026)"
@@ -144,7 +149,7 @@ export default function TripList({
                 >
                   <div className="flex-1 min-w-0">
                     <h3 className="font-medium text-text-primary truncate text-[15px]">{trip.name}</h3>
-                    <div className="flex items-center gap-3 mt-1.5 text-xs text-text-secondary/70">
+                    <div className="flex items-center gap-3 mt-1.5 text-xs text-text-secondary">
                       <span className="flex items-center gap-1">
                         <Users size={11} />
                         {trip.members.length}
@@ -153,7 +158,7 @@ export default function TripList({
                         <Receipt size={11} />
                         {trip.expenses.filter(e => !e.isSettlement).length}
                       </span>
-                      <span className="bg-surface-lighter/60 rounded-full px-2 py-0.5 text-[10px] text-text-secondary/60">{trip.baseCurrency}</span>
+                      <span className="bg-surface-lighter/60 rounded-full px-2 py-0.5 text-[10px] text-text-secondary">{trip.baseCurrency}</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
@@ -179,11 +184,11 @@ export default function TripList({
               <div className="border-t border-border/40 mb-5" />
               <button
                 onClick={() => setShowDeleted(!showDeleted)}
-                className="flex items-center gap-2 text-sm text-text-secondary/60 hover:text-text-secondary transition-colors mb-3"
+                className="flex items-center gap-2 text-sm text-text-secondary hover:text-text-primary transition-colors mb-3"
               >
                 <Trash2 size={13} />
                 <span>Recently Deleted</span>
-                <span className="bg-surface-light rounded-full px-2 py-0.5 text-[10px] text-text-secondary/50">{deletedTrips.length}</span>
+                <span className="bg-surface-light rounded-full px-2 py-0.5 text-[10px] text-text-secondary">{deletedTrips.length}</span>
                 {showDeleted ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
               </button>
 
@@ -200,7 +205,7 @@ export default function TripList({
                       <div className="flex items-center justify-between p-4">
                         <div className="flex-1 min-w-0">
                           <h3 className="font-medium text-text-secondary truncate">{trip.name}</h3>
-                          <div className="flex items-center gap-3 mt-1 text-xs text-text-secondary/50">
+                          <div className="flex items-center gap-3 mt-1 text-xs text-text-secondary">
                             <span className="flex items-center gap-1">
                               <Users size={11} />
                               {trip.members.length}
@@ -235,7 +240,7 @@ export default function TripList({
                   ))}
                   <button
                     onClick={onEmptyTrash}
-                    className="w-full mt-2 py-2.5 text-xs text-text-secondary/40 hover:text-danger/70 transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full mt-2 py-2.5 text-xs text-text-secondary hover:text-danger/70 transition-colors flex items-center justify-center gap-1.5"
                   >
                     <Trash2 size={11} />
                     Empty trash

@@ -9,7 +9,7 @@ export default function OfflineBanner() {
         aria-live="polite"
       >
         <div className="flex items-center gap-3">
-          <div className="p-2 rounded-xl bg-accent/15 text-accent/70 shrink-0">
+          <div className="p-2 rounded-xl bg-accent/15 text-accent shrink-0">
             <WifiOff size={16} />
           </div>
           <div>

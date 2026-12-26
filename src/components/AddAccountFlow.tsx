@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, type CSSProperties } from 'react';
 import { useEscapeKey } from '../hooks/useEscapeKey';
 import { parseAmountInput, isKNotation } from '../utils/amountParser';
 import {
@@ -17,8 +17,9 @@ import type { Account, AccountGradient, AccountType } from '../types';
 import { CURRENCIES } from '../utils/currencies';
 import { BANKS, EWALLETS, getInstitution } from '../utils/institutions';
 import { ACCOUNT_GRADIENTS, DEFAULT_GRADIENT, type GradientPreset } from '../hooks/useAccounts';
-import { buildCardBackground, CARD_INSET_SHADOW, gradientToCss } from '../utils/accountColors';
+import { cardTint } from '../utils/accountColors';
 import LogoBadge from './ui/LogoBadge';
+import WalletCard from './WalletCard';
 import { TEMPLATE_GROUPS, getTemplatesByGroup, type AccountTemplate } from '../utils/accountTemplates';
 
 interface AddAccountFlowProps {
@@ -44,35 +45,35 @@ const CATEGORY_OPTIONS: CategoryOption[] = [
     label: 'Cash',
     description: 'Physical money on hand',
     icon: <Banknote size={22} />,
-    iconBg: 'bg-green-500/15 text-green-400',
+    iconBg: 'bg-success/15 text-success',
   },
   {
     key: 'bank',
     label: 'Bank Account',
     description: 'Savings or checking account',
     icon: <Building2 size={22} />,
-    iconBg: 'bg-blue-500/15 text-blue-400',
+    iconBg: 'bg-primary/15 text-primary',
   },
   {
     key: 'credit',
     label: 'Credit Card',
     description: 'Track credit usage and payments',
     icon: <CreditCard size={22} />,
-    iconBg: 'bg-purple-500/15 text-purple-400',
+    iconBg: 'bg-plum/15 text-plum',
   },
   {
     key: 'stocks',
     label: 'Stocks',
     description: 'Stock market investments',
     icon: <TrendingUp size={22} />,
-    iconBg: 'bg-amber-500/15 text-amber-400',
+    iconBg: 'bg-accent/15 text-accent',
   },
   {
     key: 'crypto',
     label: 'Crypto',
     description: 'Cryptocurrency holdings',
     icon: <CircleDollarSign size={22} />,
-    iconBg: 'bg-orange-500/15 text-orange-400',
+    iconBg: 'bg-rose/15 text-rose',
   },
 ];
 
@@ -256,55 +257,37 @@ export default function AddAccountFlow({
     }
   }, [step, category, selectedTemplate, editingAccount, onCancel]);
 
-  const handleSave = useCallback(() => {
-    if (!canSave || !category) return;
-
-    const accountType = resolveAccountType(category, selectedInstitution ?? undefined);
-    const parsedBalance = parseAmountInput(balance);
-
-    const data: Omit<Account, 'id' | 'createdAt' | 'sortOrder'> = {
-      name: name.trim(),
-      type: accountType,
-      institution: selectedInstitution ?? undefined,
-      currency,
-      balance: parsedBalance,
-      color,
-      gradient,
-    };
-
-    if (accountType === 'credit') {
-      // Assign explicitly (incl. undefined) so editing can CLEAR a previously
-      // set limit/due-day — omitting the key would merge-preserve the old value.
-      const cl = parseAmountInput(creditLimit);
-      data.creditLimit = cl > 0 ? cl : undefined;
-      const dd = parseInt(dueDay, 10);
-      data.dueDay = !isNaN(dd) && dd >= 1 && dd <= 31 ? dd : undefined;
-    }
-
-    if (category === 'stocks' || category === 'crypto') {
-      data.ticker = ticker.trim().toUpperCase();
-      data.units = parseAmountInput(units);
-      data.pricePerUnit = parseAmountInput(pricePerUnit);
-      data.balance = data.units * data.pricePerUnit;
-    }
-
-    onSave(data);
-  }, [
-    canSave,
-    category,
-    selectedInstitution,
-    name,
+  // What the form holds right now: the preview shows it and Save keeps it.
+  const accountType = resolveAccountType(category ?? 'cash', selectedInstitution ?? undefined);
+  const draft: Omit<Account, 'id' | 'createdAt' | 'sortOrder'> = {
+    name: name.trim(),
+    type: accountType,
+    institution: selectedInstitution ?? undefined,
     currency,
-    balance,
+    balance: parseAmountInput(balance),
     color,
     gradient,
-    creditLimit,
-    dueDay,
-    ticker,
-    units,
-    pricePerUnit,
-    onSave,
-  ]);
+  };
+
+  if (accountType === 'credit') {
+    // Assign explicitly (incl. undefined) so editing can CLEAR a previously
+    // set limit/due-day — omitting the key would merge-preserve the old value.
+    const cl = parseAmountInput(creditLimit);
+    draft.creditLimit = cl > 0 ? cl : undefined;
+    const dd = parseInt(dueDay, 10);
+    draft.dueDay = !isNaN(dd) && dd >= 1 && dd <= 31 ? dd : undefined;
+  }
+
+  if (isStocksOrCrypto) {
+    draft.ticker = ticker.trim().toUpperCase();
+    draft.units = parseAmountInput(units);
+    draft.pricePerUnit = parseAmountInput(pricePerUnit);
+    draft.balance = draft.units * draft.pricePerUnit;
+  }
+
+  const handleSave = () => {
+    if (canSave && category) onSave(draft);
+  };
 
   const stepTitle = (() => {
     if (step === 1) return 'Add Account';
@@ -315,7 +298,7 @@ export default function AddAccountFlow({
   })();
 
   return (
-    <div className="fixed inset-0 z-50 bg-bg flex flex-col">
+    <div className="form-page fixed inset-0 z-50 bg-bg flex flex-col">
       {/* Header */}
       <div className="flex-shrink-0 border-b border-border" style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}>
         <div className="flex items-center justify-between px-4 py-3">
@@ -355,6 +338,7 @@ export default function AddAccountFlow({
           <StepDetailsForm
             category={category}
             isStocksOrCrypto={isStocksOrCrypto}
+            preview={{ ...editingAccount, ...draft }}
             name={name}
             setName={setName}
             currency={currency}
@@ -363,7 +347,6 @@ export default function AddAccountFlow({
             setShowCurrencyDropdown={setShowCurrencyDropdown}
             balance={balance}
             setBalance={setBalance}
-            color={color}
             setColor={setColor}
             gradient={gradient}
             setGradient={setGradient}
@@ -572,6 +555,7 @@ function StepInstitutionGrid({
 interface StepDetailsFormProps {
   category: CategoryChoice | null;
   isStocksOrCrypto: boolean;
+  preview: Omit<Account, 'id' | 'createdAt' | 'sortOrder'>;
   name: string;
   setName: (v: string) => void;
   currency: string;
@@ -580,7 +564,6 @@ interface StepDetailsFormProps {
   setShowCurrencyDropdown: (v: boolean) => void;
   balance: string;
   setBalance: (v: string) => void;
-  color: string;
   setColor: (v: string) => void;
   gradient: AccountGradient | undefined;
   setGradient: (v: AccountGradient | undefined) => void;
@@ -599,6 +582,7 @@ interface StepDetailsFormProps {
 function StepDetailsForm({
   category,
   isStocksOrCrypto,
+  preview,
   name,
   setName,
   currency,
@@ -607,7 +591,6 @@ function StepDetailsForm({
   setShowCurrencyDropdown,
   balance,
   setBalance,
-  color,
   setColor,
   gradient,
   setGradient,
@@ -783,7 +766,7 @@ function StepDetailsForm({
               className="flex-1 bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
             />
             {isKNotation(balance) && (
-              <p className="text-[11px] text-primary/70 mt-1">= {parseAmountInput(balance).toLocaleString()}</p>
+              <p className="text-[11px] text-primary mt-1">= {parseAmountInput(balance).toLocaleString()}</p>
             )}
           </div>
         </div>
@@ -810,7 +793,7 @@ function StepDetailsForm({
                 className="flex-1 bg-surface border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all"
               />
               {isKNotation(creditLimit) && (
-                <p className="text-[11px] text-primary/70 mt-1">= {parseAmountInput(creditLimit).toLocaleString()}</p>
+                <p className="text-[11px] text-primary mt-1">= {parseAmountInput(creditLimit).toLocaleString()}</p>
               )}
             </div>
           </div>
@@ -840,34 +823,8 @@ function StepDetailsForm({
         </label>
 
         {/* Live preview */}
-        <div
-          className="rounded-2xl p-4 min-h-[120px] flex flex-col justify-between mb-4"
-          style={{
-            background: buildCardBackground({ color, gradient }),
-            boxShadow: CARD_INSET_SHADOW,
-          }}
-        >
-          <div>
-            <p className="text-[10px] text-white/70 uppercase tracking-wider">Preview</p>
-            <p className="text-sm font-semibold text-white mt-0.5">
-              {name.trim() || 'Account name'}
-            </p>
-          </div>
-          <div>
-            <p className="text-[10px] text-white/60 uppercase">Balance</p>
-            <p className="text-lg font-bold text-white">
-              {CURRENCIES[currency]?.symbol ?? ''}
-              {isStocksOrCrypto
-                ? (parseAmountInput(units) * parseAmountInput(pricePerUnit)).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })
-                : (parseAmountInput(balance) || 0).toLocaleString(undefined, {
-                    minimumFractionDigits: 2,
-                    maximumFractionDigits: 2,
-                  })}
-            </p>
-          </div>
+        <div className="max-w-md mx-auto mb-4">
+          <WalletCard account={{ ...preview, name: preview.name || 'Account name' }} />
         </div>
 
         {/* Gradient grid */}
@@ -881,13 +838,8 @@ function StepDetailsForm({
                 onClick={() => handlePickPreset(preset)}
                 aria-label={`Select ${preset.label} gradient`}
                 aria-pressed={selected}
-                className="relative aspect-square rounded-xl flex items-center justify-center transition-transform active:scale-95"
-                style={{
-                  background: gradientToCss(preset),
-                  boxShadow: selected
-                    ? `${CARD_INSET_SHADOW}, 0 0 0 2px var(--color-bg), 0 0 0 4px ${preset.to}`
-                    : CARD_INSET_SHADOW,
-                }}
+                className="card-swatch"
+                style={{ '--card': cardTint({ color: preset.from, gradient: preset }) } as CSSProperties}
               >
                 {selected && <Check size={18} className="text-white drop-shadow" />}
               </button>

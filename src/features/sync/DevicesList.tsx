@@ -51,11 +51,11 @@ export default function DevicesList({ refreshKey = 0, onCountChange }: Props) {
   }
 
   if (devices === null) {
-    return <div className="py-3 px-4 text-[11px] text-text-secondary/60">Loading devices…</div>;
+    return <div className="py-3 px-4 text-[11px] text-text-secondary">Loading devices…</div>;
   }
 
   if (devices.length === 0) {
-    return <div className="py-3 px-4 text-[11px] text-text-secondary/60">No devices found.</div>;
+    return <div className="py-3 px-4 text-[11px] text-text-secondary">No devices found.</div>;
   }
 
   return (
@@ -73,7 +73,7 @@ export default function DevicesList({ refreshKey = 0, onCountChange }: Props) {
                   </span>
                 )}
               </div>
-              <div className="text-[11px] text-text-secondary/60 mt-0.5">
+              <div className="text-[11px] text-text-secondary mt-0.5">
                 Added {formatDate(d.createdAt)} · last seen {formatRelative(d.lastSeenAt)}
               </div>
             </div>
@@ -82,7 +82,7 @@ export default function DevicesList({ refreshKey = 0, onCountChange }: Props) {
             onClick={() => void handleRevoke(d)}
             disabled={revokingId === d.id}
             aria-label={`Revoke ${d.label ?? 'device'}`}
-            className="-my-2 -mr-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-text-secondary/60 hover:text-danger hover:bg-surface-light transition-colors disabled:opacity-40"
+            className="-my-2 -mr-2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl text-text-secondary hover:text-danger hover:bg-surface-light transition-colors disabled:opacity-40"
           >
             <Trash2 size={14} />
           </button>

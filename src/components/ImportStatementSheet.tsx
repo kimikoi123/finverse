@@ -662,12 +662,12 @@ function PreviewStep({
                   >
                     <optgroup label="Expense">
                       {EXPENSE_CATEGORIES.map((c) => (
-                        <option key={c.value} value={c.value}>{c.emoji} {c.label}</option>
+                        <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
                     </optgroup>
                     <optgroup label="Income">
                       {INCOME_CATEGORIES.map((c) => (
-                        <option key={c.value} value={c.value}>{c.emoji} {c.label}</option>
+                        <option key={c.value} value={c.value}>{c.label}</option>
                       ))}
                     </optgroup>
                   </select>

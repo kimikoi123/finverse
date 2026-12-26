@@ -17,7 +17,7 @@ export default function InlineAlert({ message, onDismiss, autoDismissMs }: Inlin
   if (!message) return null;
 
   return (
-    <div className="flex items-center gap-2.5 bg-danger/8 border border-danger/20 text-danger/80 rounded-xl px-3.5 py-3 text-sm animate-scale-in">
+    <div className="flex items-center gap-2.5 bg-danger/8 border border-danger/20 text-danger rounded-xl px-3.5 py-3 text-sm animate-scale-in">
       <AlertCircle size={15} className="shrink-0" />
       <span className="flex-1">{message}</span>
       <button

@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowLeft, Plus, Pencil, Trash2, Wand2 } from 'lucide-react';
+import { ArrowLeft, Plus, Pencil, Sparkles, Trash2, Wand2 } from 'lucide-react';
 import type { Rule, Account, Transaction } from '../types';
 import { EXPENSE_CATEGORIES, INCOME_CATEGORIES, getFinanceCategoryDef } from '../utils/categories';
 import { matchRule } from '../utils/rules';
@@ -22,10 +22,6 @@ function categoryLabel(value: string): string {
   return getFinanceCategoryDef(value).label;
 }
 
-function categoryEmoji(value: string): string {
-  return getFinanceCategoryDef(value).emoji;
-}
-
 function RuleCard({
   rule,
   accountName,
@@ -39,6 +35,7 @@ function RuleCard({
   onDelete: () => void;
   onToggle: () => void;
 }) {
+  const { icon: Icon } = getFinanceCategoryDef(rule.category);
   return (
     <div className="bg-surface rounded-2xl border border-white/[0.06] p-4 flex items-start gap-3">
       <div className="flex-1 min-w-0">
@@ -46,7 +43,7 @@ function RuleCard({
           <span className="text-sm font-semibold text-text-primary truncate">"{rule.pattern}"</span>
           <span className="text-text-secondary text-xs">→</span>
           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-surface-light border border-border text-xs text-text-primary">
-            {categoryEmoji(rule.category)} {categoryLabel(rule.category)}
+            <Icon size={13} aria-hidden="true" /> {categoryLabel(rule.category)}
           </span>
         </div>
         <div className="flex items-center gap-3 mt-1.5 text-xs text-text-secondary">
@@ -162,7 +159,7 @@ export default function RulesList({
 
       {hasNone && (
         <div className="text-center py-16">
-          <p className="text-3xl mb-3">✨</p>
+          <Sparkles size={44} strokeWidth={1.5} className="mx-auto mb-3 text-primary" aria-hidden="true" />
           <p className="text-text-secondary font-medium">No rules yet</p>
           <p className="text-sm text-text-tertiary mt-1">
             Create a rule to map a word or merchant name to a category.

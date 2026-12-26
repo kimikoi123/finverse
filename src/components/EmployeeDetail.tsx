@@ -145,7 +145,7 @@ export default function EmployeeDetail({
   return (
     <div className="max-w-2xl mx-auto w-full animate-fade-in">
       {/* Header */}
-      <div className="bg-gradient-to-br from-primary to-primary-dark text-white px-4 pt-3 pb-5 rounded-b-3xl" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}>
+      <div className="bg-gradient-to-br from-[#8a4520] to-[#3d1f11] text-white px-4 pt-3 pb-5 rounded-b-3xl" style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 12px)' }}>
         <div className="flex items-center justify-between mb-3">
           <button onClick={onBack} className="w-9 h-9 flex items-center justify-center rounded-xl bg-white/10 hover:bg-white/20 transition-colors" aria-label="Back">
             <ArrowLeft size={18} />
@@ -160,9 +160,9 @@ export default function EmployeeDetail({
             </button>
           </div>
         </div>
-        <div className="text-[11px] uppercase tracking-widest opacity-80">Monthly Salary</div>
+        <div className="text-[11px] uppercase tracking-widest opacity-90">Monthly Salary</div>
         <div className="text-3xl font-bold mt-1">{formatAmount(employee.salary, employee.currency)}</div>
-        <div className="text-sm opacity-80 mt-1">{employee.name} &middot; Pay day: {employee.payDay}{ordinalSuffix(employee.payDay)}</div>
+        <div className="text-sm opacity-90 mt-1">{employee.name} &middot; Pay day: {employee.payDay}{ordinalSuffix(employee.payDay)}</div>
       </div>
 
       <div className="px-4 py-4">
@@ -255,7 +255,7 @@ export default function EmployeeDetail({
                       <span className="font-medium text-text-primary">{formatAmount(adv.amount, employee.currency)}</span>
                     </div>
                     {adv.notes && (
-                      <div className="text-xs text-text-secondary/80 break-words">{adv.notes}</div>
+                      <div className="text-xs text-text-secondary break-words">{adv.notes}</div>
                     )}
                   </div>
                   {!adv.settled && (

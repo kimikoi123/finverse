@@ -43,7 +43,7 @@ const INTENSITY_CLASSES: Record<0 | 1 | 2 | 3 | 4, string> = {
   1: 'bg-primary/15',
   2: 'bg-primary/30',
   3: 'bg-primary/50',
-  4: 'bg-primary/75',
+  4: 'bg-primary/90',
 };
 
 export default function SpendingHeatmap({
@@ -122,10 +122,10 @@ export default function SpendingHeatmap({
         <div className="flex flex-wrap items-center justify-between gap-1 mb-3">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center">
-              <CalendarDays size={15} className="text-primary/70" />
+              <CalendarDays size={15} className="text-primary" />
             </div>
             <p className="text-sm font-semibold">
-              Spending heatmap
+              Spending calendar
             </p>
           </div>
           <div className="flex items-center gap-1">
@@ -202,7 +202,7 @@ export default function SpendingHeatmap({
                 } ${
                   isSelected ? 'ring-2 ring-primary ring-offset-1' : ''
                 } ${
-                  level >= 3
+                  level === 4
                     ? 'text-white'
                     : level >= 1
                       ? 'text-text-primary'

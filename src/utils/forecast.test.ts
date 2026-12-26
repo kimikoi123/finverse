@@ -106,22 +106,22 @@ describe('computeTimeline – commitment budgets', () => {
     expect(result.events[0]!.date.getMonth()).toBe(4); // May
   });
 
-  it('uses the category emoji for category-type commitments', () => {
+  it('keeps the category of category-type commitments', () => {
     const today = new Date(2026, 3, 10);
     const result = computeTimeline({
       ...baseParams(today),
       budgets: [makeBudget({ type: 'category', categoryKey: 'transport', dueDay: 15 })],
     });
-    expect(result.events[0]!.emoji).toBe('🚌');
+    expect(result.events[0]!.category).toBe('transport');
   });
 
-  it('falls back to bills emoji for custom commitments', () => {
+  it('files custom commitments under bills', () => {
     const today = new Date(2026, 3, 10);
     const result = computeTimeline({
       ...baseParams(today),
       budgets: [makeBudget({ type: 'custom', dueDay: 15 })],
     });
-    expect(result.events[0]!.emoji).toBe('📄');
+    expect(result.events[0]!.category).toBe('bills');
   });
 
   it('does not emit past-due dates even if unconfirmed', () => {

@@ -2,6 +2,16 @@
 
 Finverse started numbering releases with v1.0.0. Earlier updates use their original pull request numbers.
 
+## v1.1.0 - 2026-12-26
+
+Golden hour
+
+- Enjoy a warm new look in copper, cream and gold, in both the light and dark themes, with a new animated logo and new icons.
+- See your accounts as a stack of cards in Wallet. Tap a card to bring it forward, tap it again to open it, or hold and drag to rearrange.
+- Find what matters faster on Home: your cash flow, quick add, payday, main quest, daily quests and latest transactions.
+- Look for your spending bars and calendar in History, and your upcoming payments in Plan, under Bills and planned payments.
+- Go through shorter, tidier lists in Quests and Plan. Tap the info button on a quest to read how it works.
+
 ## v1.0.0 - 2026-12-24
 
 Coastal adventures

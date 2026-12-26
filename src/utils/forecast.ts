@@ -229,7 +229,7 @@ export interface ForecastEvent {
   amount: number;        // positive = inflow, negative = outflow
   currency: string;
   source: ForecastEventSource;
-  emoji: string;
+  category?: string;     // only for events that have one
   isReminder?: boolean;
 }
 
@@ -309,7 +309,7 @@ export function computeTimeline(params: {
         amount: t.type === 'income' ? t.amount : -t.amount,
         currency: t.currency,
         source: 'recurring',
-        emoji: catDef.emoji,
+        category: t.category,
       });
     }
   }
@@ -325,7 +325,6 @@ export function computeTimeline(params: {
         amount: occ.amount,
         currency: occ.currency,
         source: 'payday',
-        emoji: '💰',
       });
     }
   }
@@ -351,7 +350,6 @@ export function computeTimeline(params: {
           amount: -inst.monthlyPayment,
           currency: inst.currency,
           source: 'installment',
-          emoji: '📦',
         });
         emittedSoFar++;
       }
@@ -374,7 +372,6 @@ export function computeTimeline(params: {
         amount: debt.direction === 'i_owe' ? -remaining : remaining,
         currency: debt.currency,
         source: 'debt',
-        emoji: '🤝',
       });
     }
   }
@@ -391,7 +388,6 @@ export function computeTimeline(params: {
         amount: -acc.balance,
         currency: acc.currency,
         source: 'credit-card',
-        emoji: '💳',
         isReminder: true,
       });
     }
@@ -400,9 +396,7 @@ export function computeTimeline(params: {
   // 6. Commitment budgets (recurring bills)
   for (const budget of budgets) {
     if (!budget.isCommitment || budget.dueDay === undefined) continue;
-    const catDef = budget.type === 'category' && budget.categoryKey
-      ? getFinanceCategoryDef(budget.categoryKey)
-      : getFinanceCategoryDef('bills');
+    const category = budget.type === 'category' && budget.categoryKey ? budget.categoryKey : 'bills';
     let year = today.getFullYear();
     let month = today.getMonth() + 1; // 1-12
     for (let i = 0; i < 14; i++) {
@@ -422,7 +416,7 @@ export function computeTimeline(params: {
             amount: -budget.monthlyLimit,
             currency: budget.currency,
             source: 'bill',
-            emoji: catDef.emoji,
+            category,
           });
         }
       }
@@ -449,7 +443,7 @@ export function computeTimeline(params: {
       amount: t.type === 'income' ? t.amount : -t.amount,
       currency: t.currency,
       source: 'scheduled',
-      emoji: catDef.emoji,
+      category: t.category,
     });
   }
 
