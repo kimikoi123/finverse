@@ -317,6 +317,8 @@ const VERBS: Record<ActivityAction, string> = {
   paymentRemoved: 'payment removed',
   advanceGiven: 'advance',
   advanceRemoved: 'advance removed',
+  advanceReduced: 'advance reduced',
+  advanceReductionRemoved: 'reduction removed',
   settled: 'settled',
   memberAdded: 'member added',
   memberRemoved: 'member removed',
@@ -330,6 +332,8 @@ const STANDALONE_TITLES: Partial<Record<ActivityAction, string>> = {
   paymentRemoved: 'Payment removed',
   advanceGiven: 'Advance given',
   advanceRemoved: 'Advance removed',
+  advanceReduced: 'Advance reduced',
+  advanceReductionRemoved: 'Reduction removed',
   memberAdded: 'Member added',
   memberRemoved: 'Member removed',
   expenseAdded: 'Expense added',
@@ -360,6 +364,7 @@ export function activityTone(entry: Pick<ActivityEntry, 'action'>): ActivityTone
     case 'purged':
     case 'paymentRemoved':
     case 'advanceRemoved':
+    case 'advanceReductionRemoved':
     case 'expenseRemoved':
     case 'memberRemoved':
       return 'danger';

@@ -63,6 +63,7 @@ import ActivityLog from './components/ActivityLog';
 import AdjustAmountSheet from './components/AdjustAmountSheet';
 import { formatCurrency } from './utils/currencies';
 import { todayISO, parseISODateLocal } from './utils/dates';
+import { isAdvanceReduced } from './utils/payroll';
 import {
   budgetFields,
   goalFields,
@@ -181,7 +182,7 @@ function App() {
   const { installments, addInstallment, editInstallment, removeInstallment, restoreInstallment } = useInstallments();
   const {
     employees, advances, addEmployee, editEmployee, removeEmployee, restoreEmployee,
-    addAdvance, removeAdvance, settlePayday,
+    addAdvance, reduceAdvances, removeAdvance, settlePayday,
     currentMonthPendingAdvances, advancesForEmployee,
   } = usePayroll();
 
@@ -754,29 +755,51 @@ function App() {
     return created;
   }, [employees, addAdvance, logActivity]);
 
+  const handleReduceAdvances = useCallback(async (employeeId: string, amount: number, notes?: string) => {
+    const employee = employees.find((e) => e.id === employeeId);
+    const parts = await reduceAdvances(employeeId, amount, notes);
+    if (!employee || parts.length === 0) return;
+    const reduced = parts.reduce((sum, p) => sum + p.amount, 0);
+    void logActivity({
+      feature: 'payroll',
+      action: 'advanceReduced',
+      entityId: employeeId,
+      entityName: employee.name,
+      amount: reduced,
+      currency: employee.currency,
+      changes: parts.map((p) => ({ label: monthLabel(p.date), kind: 'money', from: p.before, to: p.after })),
+      notes: notes?.trim() || undefined,
+    });
+    showToast(`Advance reduced by ${formatCurrency(reduced, employee.currency)}`);
+  }, [employees, reduceAdvances, logActivity, showToast]);
+
   const handleRemoveAdvance = useCallback(async (id: string) => {
     const advance = advances.find((a) => a.id === id);
     const employee = advance ? employees.find((e) => e.id === advance.employeeId) : undefined;
+    if (advance && isAdvanceReduced(advances, advance)) {
+      showToast('This advance was reduced. Delete the reduction first.');
+      return;
+    }
     await removeAdvance(id);
     if (advance && employee) {
       void logActivity({
         feature: 'payroll',
-        action: 'advanceRemoved',
+        action: advance.amount < 0 ? 'advanceReductionRemoved' : 'advanceRemoved',
         entityId: employee.id,
         entityName: employee.name,
-        amount: advance.amount,
+        amount: Math.abs(advance.amount),
         currency: employee.currency,
-        detail: `Advance from ${shortDate(advance.date)}`,
+        detail: `${advance.amount < 0 ? 'Reduction' : 'Advance'} from ${shortDate(advance.date)}`,
         notes: advance.notes,
       });
     }
-  }, [advances, employees, removeAdvance, logActivity]);
+  }, [advances, employees, removeAdvance, logActivity, showToast]);
 
   const handleSettlePayday = useCallback(async (employeeId: string) => {
     const employee = employees.find((e) => e.id === employeeId);
     const deducted = currentMonthPendingAdvances(employeeId);
-    await settlePayday(employeeId);
-    if (employee && deducted > 0) {
+    const settledCount = await settlePayday(employeeId);
+    if (employee && settledCount > 0) {
       const netPay = Math.max(0, employee.salary - deducted);
       void logActivity({
         feature: 'payroll',
@@ -1184,6 +1207,7 @@ function App() {
               onEdit={() => { setEditingEmployee(selectedEmployee); setShowEmployeeForm(true); }}
               onDelete={() => handleDeleteEmployee(selectedEmployee.id)}
               onAddAdvance={handleAddAdvance}
+              onReduceAdvances={handleReduceAdvances}
               onRemoveAdvance={handleRemoveAdvance}
               onSettle={handleSettlePayday}
               onOpenHistory={() => setActivityView({ title: `${selectedEmployee.name} history`, entityId: selectedEmployee.id })}

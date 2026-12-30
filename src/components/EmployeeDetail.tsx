@@ -1,7 +1,8 @@
-import { useState, useMemo } from 'react';
-import { ArrowLeft, Plus, Check, Trash2 } from 'lucide-react';
+import { useState, useMemo, useRef } from 'react';
+import { ArrowLeft, Plus, Check, Trash2, Gift } from 'lucide-react';
 import { parseAmountInput } from '../utils/amountParser';
-import { parseISODateLocal } from '../utils/dates';
+import { parseISODateLocal, todayISO } from '../utils/dates';
+import { reducibleAdvances, splitReduction, totalAdvances } from '../utils/payroll';
 import type { Employee, Advance } from '../types';
 import ConfirmDialog from './ui/ConfirmDialog';
 import HistoryButton from './ui/HistoryButton';
@@ -13,6 +14,7 @@ interface EmployeeDetailProps {
   onEdit: () => void;
   onDelete: () => void;
   onAddAdvance: (employeeId: string, amount: number, notes?: string) => Promise<Advance[]>;
+  onReduceAdvances: (employeeId: string, amount: number, notes?: string) => Promise<void>;
   onRemoveAdvance: (id: string) => Promise<void>;
   onSettle: (employeeId: string) => Promise<void>;
   onOpenHistory: () => void;
@@ -63,7 +65,7 @@ function groupAdvancesByMonth(advances: Advance[], salary: number): MonthGroup[]
     return {
       label,
       isCurrent,
-      advances: monthAdvances.sort((a, b) => a.date.localeCompare(b.date)),
+      advances: monthAdvances.sort((a, b) => a.date.localeCompare(b.date) || a.createdAt.localeCompare(b.createdAt)),
       netPay: salary - totalAdvances,
       settledAt,
     };
@@ -83,12 +85,14 @@ export default function EmployeeDetail({
   onEdit,
   onDelete,
   onAddAdvance,
+  onReduceAdvances,
   onRemoveAdvance,
   onSettle,
   onOpenHistory,
   formatAmount,
 }: EmployeeDetailProps) {
-  const [showAdvanceInput, setShowAdvanceInput] = useState(false);
+  const [openForm, setOpenForm] = useState<'advance' | 'reduce' | null>(null);
+  const saving = useRef(false);
   const [advanceAmount, setAdvanceAmount] = useState('');
   const [advanceNotes, setAdvanceNotes] = useState('');
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -107,7 +111,7 @@ export default function EmployeeDetail({
       }),
     [pendingAdvances, now],
   );
-  const currentMonthPending = currentMonthPendingList.reduce((s, a) => s + a.amount, 0);
+  const currentMonthPending = totalAdvances(currentMonthPendingList);
   // Net pay is scoped to the current pay period: salary minus only this month's
   // advances. settlePayday clears exactly these advances, so the shown deduction
   // equals what gets settled. Prior unsettled months are handled independently.
@@ -122,17 +126,27 @@ export default function EmployeeDetail({
   const parsedAdvance = parseAmountInput(advanceAmount);
   const carryAmount = Math.max(0, parsedAdvance - currentMonthRemaining);
   const currentPortion = Math.min(parsedAdvance, currentMonthRemaining);
-  const willCarryOver = parsedAdvance > 0 && carryAmount > 0;
-  const canAddAdvance = parsedAdvance > 0;
+  const reducing = openForm === 'reduce';
+  const willCarryOver = !reducing && parsedAdvance > 0 && carryAmount > 0;
 
-  const handleAddAdvance = async () => {
-    if (!canAddAdvance) return;
-    await onAddAdvance(employee.id, parsedAdvance, advanceNotes);
-    cancelAddAdvance();
+  const reducible = reducibleAdvances(pendingAdvances, todayISO());
+  const reductionParts = reducing ? splitReduction(pendingAdvances, parsedAdvance, todayISO()) : [];
+  const reducesTooMuch = reducing && parsedAdvance > reducible;
+  const canSave = reducing ? reductionParts.length > 0 && !reducesTooMuch : parsedAdvance > 0;
+
+  const handleSave = async () => {
+    if (!canSave || saving.current) return;
+    saving.current = true;
+    try {
+      await (reducing ? onReduceAdvances : onAddAdvance)(employee.id, parsedAdvance, advanceNotes);
+      closeForm();
+    } finally {
+      saving.current = false;
+    }
   };
 
-  const cancelAddAdvance = () => {
-    setShowAdvanceInput(false);
+  const closeForm = () => {
+    setOpenForm(null);
     setAdvanceAmount('');
     setAdvanceNotes('');
   };
@@ -166,11 +180,14 @@ export default function EmployeeDetail({
       </div>
 
       <div className="px-4 py-4">
-        {/* Advance input */}
-        {showAdvanceInput ? (
+        {/* Record or reduce an advance */}
+        {openForm ? (
           <div className="bg-surface border border-border rounded-2xl p-4 mb-4">
-            <label className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">Advance Amount</label>
+            <label htmlFor="advance-amount" className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">
+              {reducing ? 'Amount to take off' : 'Advance Amount'}
+            </label>
             <input
+              id="advance-amount"
               type="text"
               inputMode="decimal"
               placeholder="0"
@@ -182,12 +199,31 @@ export default function EmployeeDetail({
             <label className="text-[10px] font-semibold uppercase tracking-widest text-text-secondary mb-2 block">Note (Optional)</label>
             <input
               type="text"
-              placeholder="e.g. for groceries"
+              placeholder={reducing ? 'e.g. Christmas gift' : 'e.g. for groceries'}
               value={advanceNotes}
               onChange={(e) => setAdvanceNotes(e.target.value)}
-              aria-label="Advance note"
+              aria-label={reducing ? 'Reduction note' : 'Advance note'}
               className="w-full bg-bg border border-border rounded-xl py-3 px-4 text-sm text-text-primary placeholder:text-text-secondary/30 focus:outline-none focus:ring-1 focus:ring-primary/30 focus:border-primary/40 transition-all mb-2"
             />
+            {reducing && (
+              <div className="text-xs mb-3 space-y-0.5 break-words" aria-live="polite">
+                {reducesTooMuch ? (
+                  <p className="text-danger">
+                    Only {formatAmount(reducible, employee.currency)} is owed. Enter that or less.
+                  </p>
+                ) : reductionParts.length === 0 ? (
+                  <p className="text-text-secondary">{formatAmount(reducible, employee.currency)} is owed in advances.</p>
+                ) : (
+                  reductionParts.map((part) => (
+                    <p key={part.date} className="text-text-secondary">
+                      {parseISODateLocal(part.date).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })} advances:{' '}
+                      {formatAmount(part.before, employee.currency)} becomes{' '}
+                      <span className="font-medium text-text-primary">{formatAmount(part.after, employee.currency)}</span>
+                    </p>
+                  ))
+                )}
+              </div>
+            )}
             {willCarryOver && (
               <p className="text-xs text-text-secondary mb-2">
                 {currentPortion > 0 ? (
@@ -204,14 +240,14 @@ export default function EmployeeDetail({
             )}
             <div className="flex gap-2">
               <button
-                onClick={handleAddAdvance}
-                disabled={!canAddAdvance}
+                onClick={handleSave}
+                disabled={!canSave}
                 className="flex-1 py-2.5 rounded-xl text-sm font-bold bg-primary text-white hover:bg-primary-dark disabled:opacity-40 disabled:pointer-events-none transition-all"
               >
-                Record Advance
+                {reducing ? 'Reduce Advance' : 'Record Advance'}
               </button>
               <button
-                onClick={cancelAddAdvance}
+                onClick={closeForm}
                 className="px-4 py-2.5 rounded-xl text-sm font-semibold bg-surface-hover text-text-secondary hover:bg-border/50 transition-all"
               >
                 Cancel
@@ -219,17 +255,25 @@ export default function EmployeeDetail({
             </div>
           </div>
         ) : (
-          <div className="flex gap-2 mb-4">
+          <div className="flex flex-wrap gap-2 mb-4">
             <button
-              onClick={() => setShowAdvanceInput(true)}
-              className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold bg-primary text-white hover:bg-primary-dark active:scale-[0.98] transition-all"
+              onClick={() => setOpenForm('advance')}
+              className="flex-1 min-w-[45%] flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold bg-primary text-white hover:bg-primary-dark active:scale-[0.98] transition-all"
             >
               <Plus size={16} /> Record Advance
             </button>
+            {reducible > 0 && (
+              <button
+                onClick={() => setOpenForm('reduce')}
+                className="flex-1 min-w-[45%] flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold bg-primary/10 text-primary hover:bg-primary/20 active:scale-[0.98] transition-all"
+              >
+                <Gift size={16} /> Reduce Advance
+              </button>
+            )}
             {currentMonthPendingList.length > 0 && new Date().getDate() >= employee.payDay && (
               <button
                 onClick={() => setShowSettleConfirm(true)}
-                className="flex-1 flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold bg-primary/10 text-primary hover:bg-primary/20 active:scale-[0.98] transition-all"
+                className="flex-1 min-w-[45%] flex items-center justify-center gap-2 py-3 rounded-2xl text-sm font-bold bg-primary/10 text-primary hover:bg-primary/20 active:scale-[0.98] transition-all"
               >
                 <Check size={16} /> Settle Payday
               </button>
@@ -251,8 +295,10 @@ export default function EmployeeDetail({
                   <div className="min-w-0 text-text-secondary">
                     <div>
                       {parseISODateLocal(adv.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-                      {' — Advance '}
-                      <span className="font-medium text-text-primary">{formatAmount(adv.amount, employee.currency)}</span>
+                      {adv.amount < 0 ? ' — Reduced by ' : ' — Advance '}
+                      <span className={`font-medium ${adv.amount < 0 ? 'text-success' : 'text-text-primary'}`}>
+                        {formatAmount(Math.abs(adv.amount), employee.currency)}
+                      </span>
                     </div>
                     {adv.notes && (
                       <div className="text-xs text-text-secondary break-words">{adv.notes}</div>
@@ -262,7 +308,7 @@ export default function EmployeeDetail({
                     <button
                       onClick={() => onRemoveAdvance(adv.id)}
                       className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-danger/10 text-text-secondary hover:text-danger transition-colors"
-                      aria-label="Delete advance"
+                      aria-label={adv.amount < 0 ? 'Delete reduction' : 'Delete advance'}
                     >
                       <Trash2 size={14} />
                     </button>
@@ -275,7 +321,7 @@ export default function EmployeeDetail({
                 Settled {parseISODateLocal(group.settledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} — Paid {formatAmount(group.netPay, employee.currency)}
               </div>
             )}
-            {group.isCurrent && currentMonthPending > 0 && (
+            {group.isCurrent && currentMonthPendingList.length > 0 && (
               <div className="text-sm font-semibold text-primary mt-2">
                 Net: {formatAmount(currentMonthRemaining, employee.currency)}
               </div>

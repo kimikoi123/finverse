@@ -11,6 +11,8 @@ import {
   deleteAdvance as dbDeleteAdvance,
   settleAdvances as dbSettleAdvances,
 } from '../db/storage';
+import { splitReduction, totalAdvances, type AdvanceReduction } from '../utils/payroll';
+import { todayISO } from '../utils/dates';
 import { useRefreshOnRemote } from './useRefreshOnRemote';
 
 function isoDateFor(year: number, month: number, day: number): string {
@@ -72,21 +74,21 @@ export function usePayroll() {
   );
 
   const totalPendingAdvances = useCallback(
-    (employeeId: string) => pendingAdvancesFor(employeeId).reduce((sum, a) => sum + a.amount, 0),
+    (employeeId: string) => totalAdvances(pendingAdvancesFor(employeeId)),
     [pendingAdvancesFor],
   );
 
   const currentMonthPendingAdvances = useCallback(
     (employeeId: string) => {
       const now = new Date();
-      return advances
-        .filter(
+      return totalAdvances(
+        advances.filter(
           (a) =>
             a.employeeId === employeeId &&
             !a.settled &&
             isInMonth(a.date, now.getFullYear(), now.getMonth()),
-        )
-        .reduce((sum, a) => sum + a.amount, 0);
+        ),
+      );
     },
     [advances],
   );
@@ -102,15 +104,7 @@ export function usePayroll() {
       let carryDateIso: string | null = null;
 
       if (employee) {
-        const currentMonthPending = advances
-          .filter(
-            (a) =>
-              a.employeeId === employeeId &&
-              !a.settled &&
-              isInMonth(a.date, now.getFullYear(), now.getMonth()),
-          )
-          .reduce((sum, a) => sum + a.amount, 0);
-        const currentMonthRemaining = Math.max(0, employee.salary - currentMonthPending);
+        const currentMonthRemaining = Math.max(0, employee.salary - currentMonthPendingAdvances(employeeId));
         currentPortion = Math.min(amount, currentMonthRemaining);
         carryPortion = amount - currentPortion;
         if (carryPortion > 0) {
@@ -150,7 +144,31 @@ export function usePayroll() {
       setAdvances((prev) => [...prev, ...created]);
       return created;
     },
-    [advances, employees],
+    [currentMonthPendingAdvances, employees],
+  );
+
+  // Takes a gift or bonus off what the employee owes, as its own record.
+  const reduceAdvances = useCallback(
+    async (employeeId: string, amount: number, notes?: string): Promise<AdvanceReduction[]> => {
+      const parts = splitReduction(pendingAdvancesFor(employeeId), amount, todayISO());
+      const createdAt = new Date().toISOString();
+      const trimmedNotes = notes?.trim();
+      const created: Advance[] = parts.map((part) => ({
+        id: crypto.randomUUID(),
+        employeeId,
+        amount: -part.amount,
+        date: part.date,
+        settled: false,
+        ...(trimmedNotes ? { notes: trimmedNotes } : {}),
+        createdAt,
+      }));
+      for (const a of created) {
+        await dbAddAdvance(a);
+      }
+      setAdvances((prev) => [...prev, ...created]);
+      return parts;
+    },
+    [pendingAdvancesFor],
   );
 
   const removeAdvance = useCallback(async (id: string) => {
@@ -158,7 +176,8 @@ export function usePayroll() {
     setAdvances((prev) => prev.filter((a) => a.id !== id));
   }, []);
 
-  const settlePayday = useCallback(async (employeeId: string) => {
+  // Returns how many records were settled.
+  const settlePayday = useCallback(async (employeeId: string): Promise<number> => {
     const now = new Date();
     const pending = advances.filter(
       (a) =>
@@ -167,12 +186,13 @@ export function usePayroll() {
         isInMonth(a.date, now.getFullYear(), now.getMonth()),
     );
     const ids = pending.map((a) => a.id);
-    if (ids.length === 0) return;
+    if (ids.length === 0) return 0;
     const nowIso = now.toISOString();
     await dbSettleAdvances(ids);
     setAdvances((prev) =>
       prev.map((a) => (ids.includes(a.id) ? { ...a, settled: true, settledAt: nowIso } : a)),
     );
+    return ids.length;
   }, [advances]);
 
   const advancesForEmployee = useCallback(
@@ -189,6 +209,7 @@ export function usePayroll() {
     removeEmployee,
     restoreEmployee,
     addAdvance,
+    reduceAdvances,
     removeAdvance,
     settlePayday,
     pendingAdvancesFor,

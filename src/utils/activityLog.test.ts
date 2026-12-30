@@ -161,6 +161,7 @@ describe('presentation', () => {
     expect(activityTitle({ feature: 'installment', action: 'created' })).toBe('Installment created');
     expect(activityTitle({ feature: 'trip', action: 'paid' })).toBe('Settlement recorded');
     expect(activityTitle({ feature: 'payroll', action: 'advanceGiven' })).toBe('Advance given');
+    expect(activityTitle({ feature: 'payroll', action: 'advanceReduced' })).toBe('Advance reduced');
   });
 
   it('colours additions, reductions and removals', () => {
