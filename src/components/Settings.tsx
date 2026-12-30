@@ -1,9 +1,10 @@
-import { useState, useRef, useCallback } from 'react';
-import { Sun, Moon, Monitor, Download, Upload, EyeOff, Calculator, ChevronRight, Wand2 } from 'lucide-react';
+import { useState, useCallback } from 'react';
+import { Sun, Moon, Monitor, EyeOff, Calculator, ChevronRight, Wand2 } from 'lucide-react';
 import type { UserPreferences, ThemePreference, PaydayConfig, PaydayFrequency } from '../types';
 import { CURRENCIES } from '../utils/currencies';
 import SyncSettingsSection from '../features/sync/SyncSettingsSection';
 import CompanionPicker from './CompanionPicker';
+import DataSettingsSection from './DataSettingsSection';
 import ReleaseHistory from './ReleaseHistory';
 
 interface SettingsProps {
@@ -11,8 +12,7 @@ interface SettingsProps {
   onUpdate: (updates: Partial<UserPreferences>) => void;
   theme: ThemePreference;
   onThemeChange: (theme: ThemePreference) => void;
-  onExport: () => void;
-  onImport: (json: string) => boolean;
+  showToast: (message: string) => void;
   onBack: () => void;
   privacyMode?: boolean;
   onTogglePrivacy?: () => void;
@@ -31,8 +31,7 @@ export default function Settings({
   onUpdate,
   theme,
   onThemeChange,
-  onExport,
-  onImport,
+  showToast,
   privacyMode,
   onTogglePrivacy,
   onOpenTaxCalculator,
@@ -42,7 +41,6 @@ export default function Settings({
   const [nameValue, setNameValue] = useState(preferences.displayName);
   const [editingCurrency, setEditingCurrency] = useState(false);
   const [paydayErrors, setPaydayErrors] = useState<Record<string, string | null>>({});
-  const fileRef = useRef<HTMLInputElement>(null);
 
   const saveName = useCallback(() => {
     const trimmed = nameValue.trim();
@@ -138,17 +136,6 @@ export default function Settings({
 
   const handlePaydayCurrencyChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
     updatePaydayField('currency', e.target.value);
-  };
-
-  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (ev) => {
-      onImport(ev.target?.result as string);
-    };
-    reader.readAsText(file);
-    e.target.value = '';
   };
 
   return (
@@ -442,36 +429,7 @@ export default function Settings({
           </div>
         </section>
 
-        {/* Data Section */}
-        <section>
-          <h2 className="text-[11px] text-text-secondary font-semibold uppercase tracking-wider mb-2 px-1">
-            Data
-          </h2>
-          <div className="bg-surface rounded-2xl border border-border overflow-hidden">
-            <button
-              onClick={onExport}
-              className="flex justify-between items-center py-3 px-4 border-b border-border w-full text-left hover:bg-surface-light transition-colors"
-            >
-              <span className="text-sm text-text-primary">Export data</span>
-              <Download size={16} className="text-text-secondary" />
-            </button>
-            <button
-              onClick={() => fileRef.current?.click()}
-              className="flex justify-between items-center py-3 px-4 w-full text-left hover:bg-surface-light transition-colors"
-            >
-              <span className="text-sm text-text-primary">Import data</span>
-              <Upload size={16} className="text-text-secondary" />
-            </button>
-            <input
-              ref={fileRef}
-              type="file"
-              accept=".json"
-              onChange={handleImportFile}
-              aria-label="Import backup file"
-              className="hidden"
-            />
-          </div>
-        </section>
+        <DataSettingsSection showToast={showToast} />
 
         <SyncSettingsSection />
       </div>

@@ -121,8 +121,6 @@ function App() {
     addExpense,
     removeExpense,
     editExpense,
-    exportData,
-    importData,
     importSharedTrip,
   } = useTrip();
 
@@ -1014,8 +1012,7 @@ function App() {
             onUpdate={updatePreferences}
             theme={theme}
             onThemeChange={setTheme}
-            onExport={exportData}
-            onImport={importData}
+            showToast={showToast}
             onBack={() => setShowSettings(false)}
             privacyMode={privacyMode}
             onTogglePrivacy={togglePrivacyMode}

@@ -63,7 +63,7 @@ export function subscribeMutations(listener: MutationListener): () => void {
   };
 }
 
-function notifySyncEngine(): void {
+export function notifySyncEngine(): void {
   for (const listener of mutationListeners) {
     try {
       listener();
@@ -442,7 +442,7 @@ export async function loadDebtPayments(): Promise<DebtPayment[]> {
   const all = await db.debtPayments.toArray();
   return all.filter((p) => !p.deletedAt);
 }
-async function recomputeDebtPaid(debtId: string): Promise<void> {
+export async function recomputeDebtPaid(debtId: string): Promise<void> {
   const debt = await db.debts.get(debtId);
   if (!debt || debt.deletedAt) return;
   const payments = await db.debtPayments.where('debtId').equals(debtId).toArray();

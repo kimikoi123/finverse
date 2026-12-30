@@ -247,39 +247,6 @@ export function useTrip() {
     return trip;
   }, [state, commit]);
 
-  // Export/Import
-  const exportData = useCallback(() => {
-    const data = JSON.stringify(state, null, 2);
-    const blob = new Blob([data], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `splittrip-backup-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
-  }, [state]);
-
-  const importData = useCallback((jsonString: string): boolean => {
-    try {
-      const data = JSON.parse(jsonString) as unknown;
-      if (data && typeof data === 'object' && 'trips' in data && Array.isArray((data as TripState).trips)) {
-        const imported = data as TripState;
-        const activeTripId = imported.activeTripId ?? null;
-        const importedIds = new Set(imported.trips.map((t) => t.id));
-        // Import replaces the trip list: trips missing from the file are removed.
-        commit({ trips: imported.trips, activeTripId }, {
-          put: imported.trips,
-          remove: state.trips.filter((t) => !importedIds.has(t.id)).map((t) => t.id),
-          activeTripId,
-        });
-        return true;
-      }
-      return false;
-    } catch {
-      return false;
-    }
-  }, [state, commit]);
-
   return {
     loading,
     state,
@@ -297,8 +264,6 @@ export function useTrip() {
     addExpense,
     removeExpense,
     editExpense,
-    exportData,
-    importData,
     importSharedTrip,
   };
 }

@@ -2,6 +2,14 @@
 
 Finverse started numbering releases with v1.0.0. Earlier updates use their original pull request numbers.
 
+## v1.1.1 - 2026-12-27
+
+Full backups
+
+- Export data now saves everything on your device in one file: accounts, transactions, budgets, goals, debts, installments, payroll, trips, rules, quests, settings and receipt photos. Before, it saved only your trips.
+- Import data shows what is in the file and asks before it changes anything. It no longer removes trips that are not in the file.
+- Get a clear message when a file is not a Finverse backup.
+
 ## v1.1.0 - 2026-12-26
 
 Golden hour
