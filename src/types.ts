@@ -322,7 +322,7 @@ export interface Employee {
 export interface Advance {
   id: string;
   employeeId: string;
-  amount: number;
+  amount: number; // negative for a reduction, e.g. a gift taken off what is owed
   date: string; // ISO date when advance was given
   settled: boolean;
   settledAt?: string; // ISO date when deducted from paycheck
@@ -376,6 +376,8 @@ export type ActivityAction =
   | 'paymentRemoved'
   | 'advanceGiven'
   | 'advanceRemoved'
+  | 'advanceReduced'
+  | 'advanceReductionRemoved'
   | 'settled'
   | 'memberAdded'
   | 'memberRemoved'

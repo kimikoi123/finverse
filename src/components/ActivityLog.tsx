@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   ArrowLeft, ArrowRight, Search, X, History, CirclePlus, Pencil, Trash2, RotateCcw, TrendingUp,
-  TrendingDown, CircleCheck, Undo2, HandCoins, Banknote, UserPlus, UserMinus, Receipt,
+  TrendingDown, CircleCheck, Undo2, HandCoins, Banknote, UserPlus, UserMinus, Receipt, Gift,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import type { ActivityAction, ActivityEntry, ActivityFeature } from '../types';
@@ -40,6 +40,8 @@ const ACTION_ICONS: Record<ActivityAction, LucideIcon> = {
   paymentRemoved: Undo2,
   advanceGiven: HandCoins,
   advanceRemoved: Undo2,
+  advanceReduced: Gift,
+  advanceReductionRemoved: Undo2,
   settled: Banknote,
   memberAdded: UserPlus,
   memberRemoved: UserMinus,
