@@ -94,7 +94,7 @@ export function readBackup(text: string): Backup {
   } catch {
     file = null;
   }
-  // Before v1.1.1 the file held only the trips and didn't name the app.
+  // Before v1.2.0 the file held only the trips and didn't name the app.
   if (!isRecord(file) || (file.app !== 'finverse' && !Array.isArray(file.trips))) {
     throw new Error('That file is not a Finverse backup. Nothing was changed.');
   }
